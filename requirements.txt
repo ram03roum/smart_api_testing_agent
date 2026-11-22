@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+pydantic
+pyyaml
+requests
+pytest
+openapi-spec-validator
+jsonschema

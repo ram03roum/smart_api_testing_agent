@@ -1,0 +1,3341 @@
+{
+  "status": "success",
+  "api_title": "Swagger Petstore - OpenAPI 3.0",
+  "total_operations": 19,
+  "generation_summary": {
+    "python_scenarios": 57,
+    "llm_scenarios": 117,
+    "total_scenarios": 174
+  },
+  "scenarios": [
+    {
+      "id": "TC-1-01",
+      "method": "PUT",
+      "path": "/pet",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-1-02",
+      "method": "PUT",
+      "path": "/pet",
+      "scenario": "missing_request_body",
+      "description": "Envoyer la requête sans son corps obligatoire.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "400",
+        "404",
+        "422"
+      ]
+    },
+    {
+      "id": "TC-2-01",
+      "method": "POST",
+      "path": "/pet",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-2-02",
+      "method": "POST",
+      "path": "/pet",
+      "scenario": "missing_request_body",
+      "description": "Envoyer la requête sans son corps obligatoire.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "400",
+        "422"
+      ]
+    },
+    {
+      "id": "TC-3-01",
+      "method": "GET",
+      "path": "/pet/findByStatus",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-3-02",
+      "method": "GET",
+      "path": "/pet/findByStatus",
+      "scenario": "valid",
+      "parameter": "status",
+      "value": "test",
+      "description": "Tester le paramètre status avec la valeur test.",
+      "path_params": {},
+      "query_params": {
+        "status": "test"
+      },
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-3-03",
+      "method": "GET",
+      "path": "/pet/findByStatus",
+      "scenario": "empty",
+      "parameter": "status",
+      "value": "",
+      "description": "Tester le paramètre status avec la valeur .",
+      "path_params": {},
+      "query_params": {
+        "status": ""
+      },
+      "expected_status_candidates": [
+        "400"
+      ]
+    },
+    {
+      "id": "TC-3-04",
+      "method": "GET",
+      "path": "/pet/findByStatus",
+      "scenario": "invalid_type",
+      "parameter": "status",
+      "value": 123,
+      "description": "Tester le paramètre status avec la valeur 123.",
+      "path_params": {},
+      "query_params": {
+        "status": 123
+      },
+      "expected_status_candidates": [
+        "400"
+      ]
+    },
+    {
+      "id": "TC-4-01",
+      "method": "GET",
+      "path": "/pet/findByTags",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-5-01",
+      "method": "GET",
+      "path": "/pet/{petId}",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-5-02",
+      "method": "GET",
+      "path": "/pet/{petId}",
+      "scenario": "valid",
+      "parameter": "petId",
+      "value": 10,
+      "description": "Tester le paramètre petId avec la valeur 10.",
+      "path_params": {
+        "petId": 10
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-5-03",
+      "method": "GET",
+      "path": "/pet/{petId}",
+      "scenario": "boundary",
+      "parameter": "petId",
+      "value": 0,
+      "description": "Tester le paramètre petId avec la valeur 0.",
+      "path_params": {
+        "petId": 0
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "404"
+      ]
+    },
+    {
+      "id": "TC-5-04",
+      "method": "GET",
+      "path": "/pet/{petId}",
+      "scenario": "non_existing",
+      "parameter": "petId",
+      "value": 999999999,
+      "description": "Tester le paramètre petId avec la valeur 999999999.",
+      "path_params": {
+        "petId": 999999999
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "404"
+      ]
+    },
+    {
+      "id": "TC-5-05",
+      "method": "GET",
+      "path": "/pet/{petId}",
+      "scenario": "invalid_type",
+      "parameter": "petId",
+      "value": "abc",
+      "description": "Tester le paramètre petId avec la valeur abc.",
+      "path_params": {
+        "petId": "abc"
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "400"
+      ]
+    },
+    {
+      "id": "TC-6-01",
+      "method": "POST",
+      "path": "/pet/{petId}",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-6-02",
+      "method": "POST",
+      "path": "/pet/{petId}",
+      "scenario": "valid",
+      "parameter": "petId",
+      "value": 10,
+      "description": "Tester le paramètre petId avec la valeur 10.",
+      "path_params": {
+        "petId": 10
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-6-03",
+      "method": "POST",
+      "path": "/pet/{petId}",
+      "scenario": "boundary",
+      "parameter": "petId",
+      "value": 0,
+      "description": "Tester le paramètre petId avec la valeur 0.",
+      "path_params": {
+        "petId": 0
+      },
+      "query_params": {},
+      "expected_status_candidates": []
+    },
+    {
+      "id": "TC-6-04",
+      "method": "POST",
+      "path": "/pet/{petId}",
+      "scenario": "non_existing",
+      "parameter": "petId",
+      "value": 999999999,
+      "description": "Tester le paramètre petId avec la valeur 999999999.",
+      "path_params": {
+        "petId": 999999999
+      },
+      "query_params": {},
+      "expected_status_candidates": []
+    },
+    {
+      "id": "TC-6-05",
+      "method": "POST",
+      "path": "/pet/{petId}",
+      "scenario": "invalid_type",
+      "parameter": "petId",
+      "value": "abc",
+      "description": "Tester le paramètre petId avec la valeur abc.",
+      "path_params": {
+        "petId": "abc"
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "400"
+      ]
+    },
+    {
+      "id": "TC-7-01",
+      "method": "DELETE",
+      "path": "/pet/{petId}",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-7-02",
+      "method": "DELETE",
+      "path": "/pet/{petId}",
+      "scenario": "valid",
+      "parameter": "petId",
+      "value": 10,
+      "description": "Tester le paramètre petId avec la valeur 10.",
+      "path_params": {
+        "petId": 10
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-7-03",
+      "method": "DELETE",
+      "path": "/pet/{petId}",
+      "scenario": "boundary",
+      "parameter": "petId",
+      "value": 0,
+      "description": "Tester le paramètre petId avec la valeur 0.",
+      "path_params": {
+        "petId": 0
+      },
+      "query_params": {},
+      "expected_status_candidates": []
+    },
+    {
+      "id": "TC-7-04",
+      "method": "DELETE",
+      "path": "/pet/{petId}",
+      "scenario": "non_existing",
+      "parameter": "petId",
+      "value": 999999999,
+      "description": "Tester le paramètre petId avec la valeur 999999999.",
+      "path_params": {
+        "petId": 999999999
+      },
+      "query_params": {},
+      "expected_status_candidates": []
+    },
+    {
+      "id": "TC-7-05",
+      "method": "DELETE",
+      "path": "/pet/{petId}",
+      "scenario": "invalid_type",
+      "parameter": "petId",
+      "value": "abc",
+      "description": "Tester le paramètre petId avec la valeur abc.",
+      "path_params": {
+        "petId": "abc"
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "400"
+      ]
+    },
+    {
+      "id": "TC-8-01",
+      "method": "POST",
+      "path": "/pet/{petId}/uploadImage",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-8-02",
+      "method": "POST",
+      "path": "/pet/{petId}/uploadImage",
+      "scenario": "valid",
+      "parameter": "petId",
+      "value": 10,
+      "description": "Tester le paramètre petId avec la valeur 10.",
+      "path_params": {
+        "petId": 10
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-8-03",
+      "method": "POST",
+      "path": "/pet/{petId}/uploadImage",
+      "scenario": "boundary",
+      "parameter": "petId",
+      "value": 0,
+      "description": "Tester le paramètre petId avec la valeur 0.",
+      "path_params": {
+        "petId": 0
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "404"
+      ]
+    },
+    {
+      "id": "TC-8-04",
+      "method": "POST",
+      "path": "/pet/{petId}/uploadImage",
+      "scenario": "non_existing",
+      "parameter": "petId",
+      "value": 999999999,
+      "description": "Tester le paramètre petId avec la valeur 999999999.",
+      "path_params": {
+        "petId": 999999999
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "404"
+      ]
+    },
+    {
+      "id": "TC-8-05",
+      "method": "POST",
+      "path": "/pet/{petId}/uploadImage",
+      "scenario": "invalid_type",
+      "parameter": "petId",
+      "value": "abc",
+      "description": "Tester le paramètre petId avec la valeur abc.",
+      "path_params": {
+        "petId": "abc"
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "400"
+      ]
+    },
+    {
+      "id": "TC-9-01",
+      "method": "GET",
+      "path": "/store/inventory",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-10-01",
+      "method": "POST",
+      "path": "/store/order",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-11-01",
+      "method": "GET",
+      "path": "/store/order/{orderId}",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-11-02",
+      "method": "GET",
+      "path": "/store/order/{orderId}",
+      "scenario": "valid",
+      "parameter": "orderId",
+      "value": 10,
+      "description": "Tester le paramètre orderId avec la valeur 10.",
+      "path_params": {
+        "orderId": 10
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-11-03",
+      "method": "GET",
+      "path": "/store/order/{orderId}",
+      "scenario": "boundary",
+      "parameter": "orderId",
+      "value": 0,
+      "description": "Tester le paramètre orderId avec la valeur 0.",
+      "path_params": {
+        "orderId": 0
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "404"
+      ]
+    },
+    {
+      "id": "TC-11-04",
+      "method": "GET",
+      "path": "/store/order/{orderId}",
+      "scenario": "non_existing",
+      "parameter": "orderId",
+      "value": 999999999,
+      "description": "Tester le paramètre orderId avec la valeur 999999999.",
+      "path_params": {
+        "orderId": 999999999
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "404"
+      ]
+    },
+    {
+      "id": "TC-11-05",
+      "method": "GET",
+      "path": "/store/order/{orderId}",
+      "scenario": "invalid_type",
+      "parameter": "orderId",
+      "value": "abc",
+      "description": "Tester le paramètre orderId avec la valeur abc.",
+      "path_params": {
+        "orderId": "abc"
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "400"
+      ]
+    },
+    {
+      "id": "TC-12-01",
+      "method": "DELETE",
+      "path": "/store/order/{orderId}",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-12-02",
+      "method": "DELETE",
+      "path": "/store/order/{orderId}",
+      "scenario": "valid",
+      "parameter": "orderId",
+      "value": 10,
+      "description": "Tester le paramètre orderId avec la valeur 10.",
+      "path_params": {
+        "orderId": 10
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-12-03",
+      "method": "DELETE",
+      "path": "/store/order/{orderId}",
+      "scenario": "boundary",
+      "parameter": "orderId",
+      "value": 0,
+      "description": "Tester le paramètre orderId avec la valeur 0.",
+      "path_params": {
+        "orderId": 0
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "404"
+      ]
+    },
+    {
+      "id": "TC-12-04",
+      "method": "DELETE",
+      "path": "/store/order/{orderId}",
+      "scenario": "non_existing",
+      "parameter": "orderId",
+      "value": 999999999,
+      "description": "Tester le paramètre orderId avec la valeur 999999999.",
+      "path_params": {
+        "orderId": 999999999
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "404"
+      ]
+    },
+    {
+      "id": "TC-12-05",
+      "method": "DELETE",
+      "path": "/store/order/{orderId}",
+      "scenario": "invalid_type",
+      "parameter": "orderId",
+      "value": "abc",
+      "description": "Tester le paramètre orderId avec la valeur abc.",
+      "path_params": {
+        "orderId": "abc"
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "400"
+      ]
+    },
+    {
+      "id": "TC-13-01",
+      "method": "POST",
+      "path": "/user",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-14-01",
+      "method": "POST",
+      "path": "/user/createWithList",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-15-01",
+      "method": "GET",
+      "path": "/user/login",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-16-01",
+      "method": "GET",
+      "path": "/user/logout",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-17-01",
+      "method": "GET",
+      "path": "/user/{username}",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-17-02",
+      "method": "GET",
+      "path": "/user/{username}",
+      "scenario": "valid",
+      "parameter": "username",
+      "value": "test",
+      "description": "Tester le paramètre username avec la valeur test.",
+      "path_params": {
+        "username": "test"
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-17-03",
+      "method": "GET",
+      "path": "/user/{username}",
+      "scenario": "empty",
+      "parameter": "username",
+      "value": "",
+      "description": "Tester le paramètre username avec la valeur .",
+      "path_params": {
+        "username": ""
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "400"
+      ]
+    },
+    {
+      "id": "TC-17-04",
+      "method": "GET",
+      "path": "/user/{username}",
+      "scenario": "invalid_type",
+      "parameter": "username",
+      "value": 123,
+      "description": "Tester le paramètre username avec la valeur 123.",
+      "path_params": {
+        "username": 123
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "400"
+      ]
+    },
+    {
+      "id": "TC-18-01",
+      "method": "PUT",
+      "path": "/user/{username}",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-18-02",
+      "method": "PUT",
+      "path": "/user/{username}",
+      "scenario": "valid",
+      "parameter": "username",
+      "value": "test",
+      "description": "Tester le paramètre username avec la valeur test.",
+      "path_params": {
+        "username": "test"
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-18-03",
+      "method": "PUT",
+      "path": "/user/{username}",
+      "scenario": "empty",
+      "parameter": "username",
+      "value": "",
+      "description": "Tester le paramètre username avec la valeur .",
+      "path_params": {
+        "username": ""
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "400"
+      ]
+    },
+    {
+      "id": "TC-18-04",
+      "method": "PUT",
+      "path": "/user/{username}",
+      "scenario": "invalid_type",
+      "parameter": "username",
+      "value": 123,
+      "description": "Tester le paramètre username avec la valeur 123.",
+      "path_params": {
+        "username": 123
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "400"
+      ]
+    },
+    {
+      "id": "TC-19-01",
+      "method": "DELETE",
+      "path": "/user/{username}",
+      "scenario": "valid_request",
+      "description": "Envoyer une requête avec des données valides.",
+      "path_params": {},
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-19-02",
+      "method": "DELETE",
+      "path": "/user/{username}",
+      "scenario": "valid",
+      "parameter": "username",
+      "value": "test",
+      "description": "Tester le paramètre username avec la valeur test.",
+      "path_params": {
+        "username": "test"
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "200"
+      ]
+    },
+    {
+      "id": "TC-19-03",
+      "method": "DELETE",
+      "path": "/user/{username}",
+      "scenario": "empty",
+      "parameter": "username",
+      "value": "",
+      "description": "Tester le paramètre username avec la valeur .",
+      "path_params": {
+        "username": ""
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "400"
+      ]
+    },
+    {
+      "id": "TC-19-04",
+      "method": "DELETE",
+      "path": "/user/{username}",
+      "scenario": "invalid_type",
+      "parameter": "username",
+      "value": 123,
+      "description": "Tester le paramètre username avec la valeur 123.",
+      "path_params": {
+        "username": 123
+      },
+      "query_params": {},
+      "expected_status_candidates": [
+        "400"
+      ]
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_full",
+      "description": "Requête valide avec tous les champs remplis",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "name": "doggie",
+        "category": {
+          "id": 1,
+          "name": "Dogs"
+        },
+        "photoUrls": [
+          "http://example.com/photo1"
+        ],
+        "tags": [
+          {
+            "id": 1,
+            "name": "tag1"
+          },
+          {
+            "id": 2,
+            "name": "tag2"
+          }
+        ],
+        "status": "available"
+      },
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "PUT",
+      "path": "/pet"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_boundary",
+      "description": "Valeurs limites : tableau photoUrls vide et nom minimal",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "name": "a",
+        "category": {
+          "id": 1,
+          "name": "Dogs"
+        },
+        "photoUrls": [],
+        "tags": [],
+        "status": "sold"
+      },
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "PUT",
+      "path": "/pet"
+    },
+    {
+      "type": "negative",
+      "scenario": "missing_name",
+      "description": "Champ obligatoire 'name' absent",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "category": {
+          "id": 1,
+          "name": "Dogs"
+        },
+        "photoUrls": [
+          "http://example.com/photo1"
+        ],
+        "status": "available"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "missing_required",
+          "field": "name"
+        }
+      ],
+      "method": "PUT",
+      "path": "/pet"
+    },
+    {
+      "type": "negative",
+      "scenario": "missing_photoUrls",
+      "description": "Champ obligatoire 'photoUrls' absent",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "name": "doggie",
+        "category": {
+          "id": 1,
+          "name": "Dogs"
+        },
+        "status": "available"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "missing_required",
+          "field": "photoUrls"
+        }
+      ],
+      "method": "PUT",
+      "path": "/pet"
+    },
+    {
+      "type": "negative",
+      "scenario": "missing_name_and_photoUrls",
+      "description": "Champs obligatoires 'name' et 'photoUrls' absents",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "category": {
+          "id": 1,
+          "name": "Dogs"
+        },
+        "status": "available"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "missing_required",
+          "field": "name"
+        },
+        {
+          "kind": "missing_required",
+          "field": "photoUrls"
+        }
+      ],
+      "method": "PUT",
+      "path": "/pet"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_id",
+      "description": "Champ 'id' de type incorrect (string au lieu d'entier)",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": "10",
+        "name": "doggie",
+        "category": {
+          "id": 1,
+          "name": "Dogs"
+        },
+        "photoUrls": [
+          "http://example.com/photo1"
+        ],
+        "status": "available"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "id"
+        }
+      ],
+      "method": "PUT",
+      "path": "/pet"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_name",
+      "description": "Champ 'name' de type incorrect (nombre au lieu de chaîne)",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "name": 123,
+        "category": {
+          "id": 1,
+          "name": "Dogs"
+        },
+        "photoUrls": [
+          "http://example.com/photo1"
+        ],
+        "status": "available"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "name"
+        }
+      ],
+      "method": "PUT",
+      "path": "/pet"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_photoUrls",
+      "description": "Champ 'photoUrls' de type incorrect (chaîne au lieu de tableau)",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "name": "doggie",
+        "category": {
+          "id": 1,
+          "name": "Dogs"
+        },
+        "photoUrls": "http://example.com/photo1",
+        "status": "available"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "photoUrls"
+        }
+      ],
+      "method": "PUT",
+      "path": "/pet"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_tags",
+      "description": "Champ 'tags' de type incorrect (objet au lieu de tableau)",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "name": "doggie",
+        "category": {
+          "id": 1,
+          "name": "Dogs"
+        },
+        "photoUrls": [
+          "http://example.com/photo1"
+        ],
+        "tags": {
+          "id": 1,
+          "name": "tag1"
+        },
+        "status": "available"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "tags"
+        }
+      ],
+      "method": "PUT",
+      "path": "/pet"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_tags_item_id",
+      "description": "Champ 'tags[0].id' de type incorrect (chaîne au lieu d'entier)",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "name": "doggie",
+        "category": {
+          "id": 1,
+          "name": "Dogs"
+        },
+        "photoUrls": [
+          "http://example.com/photo1"
+        ],
+        "tags": [
+          {
+            "id": "one",
+            "name": "tag1"
+          }
+        ],
+        "status": "available"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "tags[0].id"
+        }
+      ],
+      "method": "PUT",
+      "path": "/pet"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_enum_status",
+      "description": "Valeur non autorisée pour le champ 'status'",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "name": "doggie",
+        "category": {
+          "id": 1,
+          "name": "Dogs"
+        },
+        "photoUrls": [
+          "http://example.com/photo1"
+        ],
+        "status": "lost"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_enum",
+          "field": "status"
+        }
+      ],
+      "method": "PUT",
+      "path": "/pet"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_minimal",
+      "description": "Valid request with only required fields",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "name": "doggie",
+        "photoUrls": [
+          "http://example.com/photo1.jpg"
+        ]
+      },
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/pet"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_full_available",
+      "description": "Valid request with all fields populated and status 'available'",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "name": "doggie",
+        "category": {
+          "id": 1,
+          "name": "Dogs"
+        },
+        "photoUrls": [
+          "http://example.com/photo1.jpg",
+          "http://example.com/photo2.jpg"
+        ],
+        "tags": [
+          {
+            "id": 100,
+            "name": "friendly"
+          },
+          {
+            "id": 101,
+            "name": "small"
+          }
+        ],
+        "status": "available"
+      },
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/pet"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_full_pending",
+      "description": "Valid request with all fields populated and status 'pending'",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 11,
+        "name": "kitty",
+        "category": {
+          "id": 2,
+          "name": "Cats"
+        },
+        "photoUrls": [
+          "http://example.com/cat1.jpg"
+        ],
+        "tags": [
+          {
+            "id": 200,
+            "name": "playful"
+          }
+        ],
+        "status": "pending"
+      },
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/pet"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_full_sold",
+      "description": "Valid request with all fields populated and status 'sold'",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 12,
+        "name": "parrot",
+        "category": {
+          "id": 3,
+          "name": "Birds"
+        },
+        "photoUrls": [
+          "http://example.com/parrot.jpg"
+        ],
+        "tags": [],
+        "status": "sold"
+      },
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/pet"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_boundary_id",
+      "description": "Valid request using maximum int64 value for id",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 9223372036854776000,
+        "name": "maxint",
+        "photoUrls": [
+          "http://example.com/max.jpg"
+        ]
+      },
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/pet"
+    },
+    {
+      "type": "negative",
+      "scenario": "missing_name",
+      "description": "Missing required field 'name'",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "photoUrls": [
+          "http://example.com/photo1.jpg"
+        ]
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "missing_required",
+          "field": "name"
+        }
+      ],
+      "method": "POST",
+      "path": "/pet"
+    },
+    {
+      "type": "negative",
+      "scenario": "missing_photoUrls",
+      "description": "Missing required field 'photoUrls'",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "name": "doggie"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "missing_required",
+          "field": "photoUrls"
+        }
+      ],
+      "method": "POST",
+      "path": "/pet"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_id",
+      "description": "Field 'id' provided as string instead of integer",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": "not-an-integer",
+        "name": "doggie",
+        "photoUrls": [
+          "http://example.com/photo1.jpg"
+        ]
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "id"
+        }
+      ],
+      "method": "POST",
+      "path": "/pet"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_tags_id",
+      "description": "Tag object's 'id' field is a string instead of integer",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "name": "doggie",
+        "photoUrls": [
+          "http://example.com/photo1.jpg"
+        ],
+        "tags": [
+          {
+            "id": "string-instead-of-int",
+            "name": "friendly"
+          }
+        ]
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "tags[0].id"
+        }
+      ],
+      "method": "POST",
+      "path": "/pet"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_enum_status",
+      "description": "Field 'status' contains a value not defined in the enum",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "name": "doggie",
+        "photoUrls": [
+          "http://example.com/photo1.jpg"
+        ],
+        "status": "lost"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_enum",
+          "field": "status"
+        }
+      ],
+      "method": "POST",
+      "path": "/pet"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_default",
+      "description": "Requête valide avec le statut par défaut 'available'.",
+      "path_params": {},
+      "query_params": {
+        "status": "available"
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/pet/findByStatus"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_pending",
+      "description": "Requête valide avec le statut 'pending'.",
+      "path_params": {},
+      "query_params": {
+        "status": "pending"
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/pet/findByStatus"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_sold",
+      "description": "Requête valide avec le statut 'sold'.",
+      "path_params": {},
+      "query_params": {
+        "status": "sold"
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/pet/findByStatus"
+    },
+    {
+      "type": "negative",
+      "scenario": "missing_status",
+      "description": "Paramètre obligatoire 'status' absent.",
+      "path_params": {},
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "missing_required",
+          "field": "status"
+        }
+      ],
+      "method": "GET",
+      "path": "/pet/findByStatus"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_status",
+      "description": "Valeur du paramètre 'status' de type entier au lieu de chaîne.",
+      "path_params": {},
+      "query_params": {
+        "status": 123
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "status"
+        }
+      ],
+      "method": "GET",
+      "path": "/pet/findByStatus"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_enum_status",
+      "description": "Valeur du paramètre 'status' non autorisée (enum).",
+      "path_params": {},
+      "query_params": {
+        "status": "archived"
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_enum",
+          "field": "status"
+        }
+      ],
+      "method": "GET",
+      "path": "/pet/findByStatus"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_multiple_tags",
+      "description": "Requête valide avec plusieurs tags séparés (explode=true).",
+      "path_params": {},
+      "query_params": {
+        "tags": [
+          "cute",
+          "fluffy"
+        ]
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/pet/findByTags"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_single_tag",
+      "description": "Requête valide avec un seul tag (valeur minimale requise).",
+      "path_params": {},
+      "query_params": {
+        "tags": [
+          "playful"
+        ]
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/pet/findByTags"
+    },
+    {
+      "type": "negative",
+      "scenario": "missing_tags",
+      "description": "Paramètre obligatoire 'tags' absent de la requête.",
+      "path_params": {},
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "missing_required",
+          "field": "tags"
+        }
+      ],
+      "method": "GET",
+      "path": "/pet/findByTags"
+    },
+    {
+      "type": "negative",
+      "scenario": "tags_as_string",
+      "description": "Le paramètre 'tags' fourni comme chaîne au lieu d'un tableau.",
+      "path_params": {},
+      "query_params": {
+        "tags": "cute"
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "tags"
+        }
+      ],
+      "method": "GET",
+      "path": "/pet/findByTags"
+    },
+    {
+      "type": "negative",
+      "scenario": "tags_with_number",
+      "description": "Le tableau 'tags' contient un élément de type nombre, violant le type string attendu.",
+      "path_params": {},
+      "query_params": {
+        "tags": [
+          123
+        ]
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "tags[0]"
+        }
+      ],
+      "method": "GET",
+      "path": "/pet/findByTags"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid",
+      "description": "Requête valide avec un ID de pet existant",
+      "path_params": {
+        "petId": 123
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "boundary_zero",
+      "description": "Valeur limite minimale (0) pour l'ID du pet",
+      "path_params": {
+        "petId": 0
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "boundary_max",
+      "description": "Valeur limite maximale pour un int64 (9223372036854775807)",
+      "path_params": {
+        "petId": 9223372036854776000
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "negative",
+      "scenario": "missing_path_param",
+      "description": "Paramètre de chemin requis manquant",
+      "path_params": {},
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": null,
+      "expected_violations": [
+        {
+          "kind": "missing_required",
+          "field": "petId"
+        }
+      ],
+      "method": "GET",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_string",
+      "description": "Type invalide : petId fourni en tant que chaîne au lieu d'un entier",
+      "path_params": {
+        "petId": "abc"
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": null,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "petId"
+        }
+      ],
+      "method": "GET",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "nonexistent_pet",
+      "description": "ID de pet valide mais inexistant, attendue réponse 404",
+      "path_params": {
+        "petId": 9999999
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 404,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_minimal",
+      "description": "Valid request with required path parameter only",
+      "path_params": {
+        "petId": 123
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_all_params_max_int",
+      "description": "Valid request with maximum int64 petId and both query parameters",
+      "path_params": {
+        "petId": 9223372036854776000
+      },
+      "query_params": {
+        "name": "Maximus",
+        "status": "available"
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "negative",
+      "scenario": "missing_petId",
+      "description": "Missing required path parameter petId",
+      "path_params": {},
+      "query_params": {
+        "name": "Buddy"
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "missing_required",
+          "field": "petId"
+        }
+      ],
+      "method": "POST",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "negative",
+      "scenario": "petId_invalid_type",
+      "description": "Path parameter petId provided as string instead of integer",
+      "path_params": {
+        "petId": "abc"
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "petId"
+        }
+      ],
+      "method": "POST",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "negative",
+      "scenario": "name_invalid_type",
+      "description": "Query parameter name provided as number instead of string",
+      "path_params": {
+        "petId": 10
+      },
+      "query_params": {
+        "name": 12345
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "name"
+        }
+      ],
+      "method": "POST",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "negative",
+      "scenario": "status_invalid_type",
+      "description": "Query parameter status provided as boolean instead of string",
+      "path_params": {
+        "petId": 10
+      },
+      "query_params": {
+        "status": true
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "status"
+        }
+      ],
+      "method": "POST",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_petId_zero",
+      "description": "Valid request with petId zero and name parameter",
+      "path_params": {
+        "petId": 0
+      },
+      "query_params": {
+        "name": "Zero"
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_petId_negative",
+      "description": "Valid request with negative petId value",
+      "path_params": {
+        "petId": -5
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_minimal",
+      "description": "Requête valide avec un petId entier standard, aucun header optionnel fourni.",
+      "path_params": {
+        "petId": 123
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "DELETE",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_max_int64",
+      "description": "Requête valide avec la valeur maximale autorisée pour un int64 (9223372036854775807).",
+      "path_params": {
+        "petId": 9223372036854776000
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "DELETE",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_with_api_key",
+      "description": "Requête valide incluant le header optionnel api_key.",
+      "path_params": {
+        "petId": 456
+      },
+      "query_params": {},
+      "headers": {
+        "api_key": "valid-key-123"
+      },
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "DELETE",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "negative",
+      "scenario": "missing_petId",
+      "description": "Paramètre de chemin petId obligatoire absent.",
+      "path_params": {},
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "missing_required",
+          "field": "petId"
+        }
+      ],
+      "method": "DELETE",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_petId_type",
+      "description": "petId fourni avec un type invalide (string au lieu d'entier).",
+      "path_params": {
+        "petId": "not-an-integer"
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "petId"
+        }
+      ],
+      "method": "DELETE",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "negative",
+      "scenario": "nonexistent_petId",
+      "description": "petId valide mais qui n'existe pas dans le système, attend une réponse d'erreur (ex. 404).",
+      "path_params": {
+        "petId": 99999999
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": null,
+      "expected_violations": [],
+      "method": "DELETE",
+      "path": "/pet/{petId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid",
+      "description": "Upload image with valid petId, optional metadata and binary body",
+      "path_params": {
+        "petId": 123
+      },
+      "query_params": {
+        "additionalMetadata": "sample metadata"
+      },
+      "headers": {
+        "Content-Type": "application/octet-stream"
+      },
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/pet/{petId}/uploadImage"
+    },
+    {
+      "type": "positive",
+      "scenario": "boundary",
+      "description": "Upload image using maximum int64 petId and empty metadata",
+      "path_params": {
+        "petId": 9223372036854776000
+      },
+      "query_params": {
+        "additionalMetadata": ""
+      },
+      "headers": {
+        "Content-Type": "application/octet-stream"
+      },
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/pet/{petId}/uploadImage"
+    },
+    {
+      "type": "negative",
+      "scenario": "missing_path_param",
+      "description": "Missing required path parameter petId",
+      "path_params": {},
+      "query_params": {
+        "additionalMetadata": "test"
+      },
+      "headers": {
+        "Content-Type": "application/octet-stream"
+      },
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "missing_required",
+          "field": "petId"
+        }
+      ],
+      "method": "POST",
+      "path": "/pet/{petId}/uploadImage"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_path",
+      "description": "petId supplied as a string instead of integer",
+      "path_params": {
+        "petId": "abc"
+      },
+      "query_params": {
+        "additionalMetadata": "test"
+      },
+      "headers": {
+        "Content-Type": "application/octet-stream"
+      },
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "petId"
+        }
+      ],
+      "method": "POST",
+      "path": "/pet/{petId}/uploadImage"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_query",
+      "description": "additionalMetadata supplied as a number instead of string",
+      "path_params": {
+        "petId": 456
+      },
+      "query_params": {
+        "additionalMetadata": 12345
+      },
+      "headers": {
+        "Content-Type": "application/octet-stream"
+      },
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "additionalMetadata"
+        }
+      ],
+      "method": "POST",
+      "path": "/pet/{petId}/uploadImage"
+    },
+    {
+      "type": "negative",
+      "scenario": "nonexistent_pet",
+      "description": "petId does not correspond to any existing pet (business rule violation)",
+      "path_params": {
+        "petId": 9999999
+      },
+      "query_params": {
+        "additionalMetadata": "test"
+      },
+      "headers": {
+        "Content-Type": "application/octet-stream"
+      },
+      "json_body": null,
+      "expected_status": 404,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/pet/{petId}/uploadImage"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid",
+      "description": "Requête GET valide sans paramètres ni corps, attend 200",
+      "path_params": {},
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/store/inventory"
+    },
+    {
+      "type": "negative",
+      "scenario": "unexpected_body",
+      "description": "Envoi d'un corps JSON alors que l'opération ne définit pas de request_body",
+      "path_params": {},
+      "query_params": {},
+      "headers": {},
+      "json_body": {},
+      "expected_status": null,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "json_body"
+        }
+      ],
+      "method": "GET",
+      "path": "/store/inventory"
+    },
+    {
+      "type": "negative",
+      "scenario": "unexpected_query_param",
+      "description": "Ajout d'un paramètre de requête non documenté",
+      "path_params": {},
+      "query_params": {
+        "foo": "bar"
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": null,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "query_params.foo"
+        }
+      ],
+      "method": "GET",
+      "path": "/store/inventory"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid",
+      "description": "Requête complète avec toutes les propriétés valides",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "petId": 198772,
+        "quantity": 7,
+        "shipDate": "2023-12-01T12:34:56Z",
+        "status": "approved",
+        "complete": true
+      },
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/store/order"
+    },
+    {
+      "type": "positive",
+      "scenario": "boundary_values",
+      "description": "Valeurs limites pour les champs numériques et première valeur d'énumération",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 0,
+        "petId": 0,
+        "quantity": 0,
+        "shipDate": "1970-01-01T00:00:00Z",
+        "status": "placed",
+        "complete": false
+      },
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/store/order"
+    },
+    {
+      "type": "positive",
+      "scenario": "minimal_body",
+      "description": "Corps JSON vide, aucun champ obligatoire défini dans le schéma",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {},
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/store/order"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_id",
+      "description": "Le champ 'id' est fourni en tant que chaîne au lieu d'un entier",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": "ten",
+        "petId": 198772,
+        "quantity": 7,
+        "status": "approved"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "id"
+        }
+      ],
+      "method": "POST",
+      "path": "/store/order"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_enum_status",
+      "description": "Valeur du champ 'status' non présente dans l'énumération autorisée",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "petId": 198772,
+        "quantity": 7,
+        "status": "canceled"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_enum",
+          "field": "status"
+        }
+      ],
+      "method": "POST",
+      "path": "/store/order"
+    },
+    {
+      "type": "negative",
+      "scenario": "multiple_violations",
+      "description": "Combinaison d'un type invalide pour 'id' et d'une valeur d'énumération invalide pour 'status'",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": "invalid",
+        "petId": 198772,
+        "quantity": 7,
+        "status": "unknown"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "id"
+        },
+        {
+          "kind": "invalid_enum",
+          "field": "status"
+        }
+      ],
+      "method": "POST",
+      "path": "/store/order"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_complete",
+      "description": "Le champ 'complete' est fourni en tant que chaîne au lieu d'un booléen",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "petId": 198772,
+        "quantity": 7,
+        "status": "approved",
+        "complete": "yes"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "complete"
+        }
+      ],
+      "method": "POST",
+      "path": "/store/order"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid",
+      "description": "Requête valide avec un orderId existant",
+      "path_params": {
+        "orderId": 123
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/store/order/{orderId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "boundary_min",
+      "description": "Valeur limite minimale (0) pour orderId",
+      "path_params": {
+        "orderId": 0
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/store/order/{orderId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "boundary_max",
+      "description": "Valeur limite maximale pour int64 (9223372036854775807) pour orderId",
+      "path_params": {
+        "orderId": 9223372036854776000
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/store/order/{orderId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "non_existent",
+      "description": "orderId correctement formaté mais inexistant, attend 404",
+      "path_params": {
+        "orderId": 9999999
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 404,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/store/order/{orderId}"
+    },
+    {
+      "type": "negative",
+      "scenario": "missing_required",
+      "description": "Paramètre de chemin orderId manquant",
+      "path_params": {},
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "missing_required",
+          "field": "orderId"
+        }
+      ],
+      "method": "GET",
+      "path": "/store/order/{orderId}"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_string",
+      "description": "orderId fourni en tant que chaîne au lieu d'un entier",
+      "path_params": {
+        "orderId": "abc123"
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "orderId"
+        }
+      ],
+      "method": "GET",
+      "path": "/store/order/{orderId}"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_float",
+      "description": "orderId fourni en tant que nombre à virgule flottante",
+      "path_params": {
+        "orderId": 12.34
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "orderId"
+        }
+      ],
+      "method": "GET",
+      "path": "/store/order/{orderId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid",
+      "description": "Suppression d'une commande existante avec un identifiant valide.",
+      "path_params": {
+        "orderId": 12345
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "DELETE",
+      "path": "/store/order/{orderId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "limit_low",
+      "description": "Suppression d'une commande avec l'identifiant minimal possible (0).",
+      "path_params": {
+        "orderId": 0
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "DELETE",
+      "path": "/store/order/{orderId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "limit_high",
+      "description": "Suppression d'une commande avec l'identifiant maximal pour int64.",
+      "path_params": {
+        "orderId": 9223372036854776000
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "DELETE",
+      "path": "/store/order/{orderId}"
+    },
+    {
+      "type": "negative",
+      "scenario": "missing_orderId",
+      "description": "Tentative de suppression sans fournir l'identifiant de la commande (paramètre requis manquant).",
+      "path_params": {},
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "missing_required",
+          "field": "orderId"
+        }
+      ],
+      "method": "DELETE",
+      "path": "/store/order/{orderId}"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_orderId",
+      "description": "Fourniture d'un identifiant de type chaîne au lieu d'un entier.",
+      "path_params": {
+        "orderId": "abc123"
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "orderId"
+        }
+      ],
+      "method": "DELETE",
+      "path": "/store/order/{orderId}"
+    },
+    {
+      "type": "negative",
+      "scenario": "nonexistent_orderId",
+      "description": "Suppression d'une commande avec un identifiant qui n'existe pas dans le système.",
+      "path_params": {
+        "orderId": 99999999
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 404,
+      "expected_violations": [],
+      "method": "DELETE",
+      "path": "/store/order/{orderId}"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid",
+      "description": "Création d'un utilisateur avec toutes les propriétés valides selon les exemples fournis.",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "username": "theUser",
+        "firstName": "John",
+        "lastName": "James",
+        "email": "john@email.com",
+        "password": "12345",
+        "phone": "12345",
+        "userStatus": 1
+      },
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/user"
+    },
+    {
+      "type": "positive",
+      "scenario": "boundary_values",
+      "description": "Valeurs limites pour les champs numériques (int64 et int32) tout en restant valides.",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 9223372036854776000,
+        "username": "maxIntUser",
+        "firstName": "Edge",
+        "lastName": "Case",
+        "email": "edge@example.com",
+        "password": "pwd",
+        "phone": "0000",
+        "userStatus": 2147483647
+      },
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/user"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_id",
+      "description": "Le champ 'id' est fourni en tant que chaîne alors qu'il doit être un entier.",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": "ten",
+        "username": "theUser",
+        "firstName": "John",
+        "lastName": "James",
+        "email": "john@email.com",
+        "password": "12345",
+        "phone": "12345",
+        "userStatus": 1
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "id"
+        }
+      ],
+      "method": "POST",
+      "path": "/user"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_userStatus",
+      "description": "Le champ 'userStatus' est fourni en tant que chaîne au lieu d'un entier.",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "username": "theUser",
+        "firstName": "John",
+        "lastName": "James",
+        "email": "john@email.com",
+        "password": "12345",
+        "phone": "12345",
+        "userStatus": "active"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "userStatus"
+        }
+      ],
+      "method": "POST",
+      "path": "/user"
+    },
+    {
+      "type": "negative",
+      "scenario": "multiple_invalid_types",
+      "description": "Les champs 'id' et 'userStatus' sont tous deux de type incorrect (chaîne au lieu d'entier).",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": "ten",
+        "username": "theUser",
+        "firstName": "John",
+        "lastName": "James",
+        "email": "john@email.com",
+        "password": "12345",
+        "phone": "12345",
+        "userStatus": "active"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "id"
+        },
+        {
+          "kind": "invalid_type",
+          "field": "userStatus"
+        }
+      ],
+      "method": "POST",
+      "path": "/user"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_full",
+      "description": "Envoi d'un tableau contenant deux utilisateurs complets avec toutes les propriétés valides.",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": [
+        {
+          "id": 10,
+          "username": "theUser",
+          "firstName": "John",
+          "lastName": "James",
+          "email": "john@email.com",
+          "password": "12345",
+          "phone": "12345",
+          "userStatus": 1
+        },
+        {
+          "id": 20,
+          "username": "secondUser",
+          "firstName": "Jane",
+          "lastName": "Doe",
+          "email": "jane@email.com",
+          "password": "abcde",
+          "phone": "67890",
+          "userStatus": 2
+        }
+      ],
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/user/createWithList"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_boundary",
+      "description": "Envoi d'un tableau contenant un utilisateur avec les valeurs limites pour les champs numériques (int64 et int32).",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": [
+        {
+          "id": 9223372036854776000,
+          "username": "maxIntUser",
+          "firstName": "Max",
+          "lastName": "Int",
+          "email": "maxint@example.com",
+          "password": "maxpass",
+          "phone": "00000",
+          "userStatus": 2147483647
+        }
+      ],
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/user/createWithList"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_empty_array",
+      "description": "Envoi d'un tableau vide, ce qui est autorisé car aucun champ n'est requis.",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": [],
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "POST",
+      "path": "/user/createWithList"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_id_string",
+      "description": "Le champ 'id' du premier objet est fourni en tant que chaîne au lieu d'un entier.",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": [
+        {
+          "id": "not-an-integer",
+          "username": "badUser",
+          "firstName": "Bad",
+          "lastName": "User",
+          "email": "bad@example.com",
+          "password": "pwd",
+          "phone": "12345",
+          "userStatus": 1
+        }
+      ],
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "[0].id"
+        }
+      ],
+      "method": "POST",
+      "path": "/user/createWithList"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_userStatus_string",
+      "description": "Le champ 'userStatus' du deuxième objet est fourni en tant que chaîne au lieu d'un entier.",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": [
+        {
+          "id": 30,
+          "username": "goodUser",
+          "firstName": "Good",
+          "lastName": "User",
+          "email": "good@example.com",
+          "password": "pwd",
+          "phone": "54321",
+          "userStatus": 1
+        },
+        {
+          "id": 31,
+          "username": "badStatusUser",
+          "firstName": "Bad",
+          "lastName": "Status",
+          "email": "badstatus@example.com",
+          "password": "pwd",
+          "phone": "98765",
+          "userStatus": "active"
+        }
+      ],
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "[1].userStatus"
+        }
+      ],
+      "method": "POST",
+      "path": "/user/createWithList"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_multiple_fields",
+      "description": "Le premier objet contient plusieurs champs avec des types invalides (id et userStatus en chaîne).",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": [
+        {
+          "id": "ten",
+          "username": "multiBad",
+          "firstName": "Multi",
+          "lastName": "Bad",
+          "email": "multi@example.com",
+          "password": "pwd",
+          "phone": "11111",
+          "userStatus": "one"
+        }
+      ],
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "[0].id"
+        },
+        {
+          "kind": "invalid_type",
+          "field": "[0].userStatus"
+        }
+      ],
+      "method": "POST",
+      "path": "/user/createWithList"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_full",
+      "description": "Valid login with both username and password",
+      "path_params": {},
+      "query_params": {
+        "username": "testuser",
+        "password": "secret"
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/user/login"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_username_only",
+      "description": "Valid login with only username provided",
+      "path_params": {},
+      "query_params": {
+        "username": "testuser"
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/user/login"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_password_only",
+      "description": "Valid login with only password provided",
+      "path_params": {},
+      "query_params": {
+        "password": "secret"
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/user/login"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_empty_strings",
+      "description": "Valid login with empty username and password (edge case)",
+      "path_params": {},
+      "query_params": {
+        "username": "",
+        "password": ""
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/user/login"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_username",
+      "description": "Username provided as a number instead of string",
+      "path_params": {},
+      "query_params": {
+        "username": 123,
+        "password": "secret"
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "username"
+        }
+      ],
+      "method": "GET",
+      "path": "/user/login"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_password",
+      "description": "Password provided as a boolean instead of string",
+      "path_params": {},
+      "query_params": {
+        "username": "testuser",
+        "password": true
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "password"
+        }
+      ],
+      "method": "GET",
+      "path": "/user/login"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_both",
+      "description": "Both username and password have invalid types",
+      "path_params": {},
+      "query_params": {
+        "username": 123,
+        "password": true
+      },
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "username"
+        },
+        {
+          "kind": "invalid_type",
+          "field": "password"
+        }
+      ],
+      "method": "GET",
+      "path": "/user/login"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid",
+      "description": "Logout with a valid GET request, no parameters, no body.",
+      "path_params": {},
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/user/logout"
+    },
+    {
+      "type": "negative",
+      "scenario": "body_not_allowed",
+      "description": "Send a JSON body with the GET /user/logout request, which is not defined in the OpenAPI contract.",
+      "path_params": {},
+      "query_params": {},
+      "headers": {},
+      "json_body": {
+        "unexpected": "value"
+      },
+      "expected_status": null,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "json_body"
+        }
+      ],
+      "method": "GET",
+      "path": "/user/logout"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid",
+      "description": "Requête valide avec un username existant (user1).",
+      "path_params": {
+        "username": "user1"
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/user/{username}"
+    },
+    {
+      "type": "positive",
+      "scenario": "boundary_min_length",
+      "description": "Valeur limite minimale pour le username (une seule lettre).",
+      "path_params": {
+        "username": "a"
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/user/{username}"
+    },
+    {
+      "type": "negative",
+      "scenario": "missing_username",
+      "description": "Paramètre de chemin obligatoire username absent.",
+      "path_params": {},
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "missing_required",
+          "field": "username"
+        }
+      ],
+      "method": "GET",
+      "path": "/user/{username}"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_username",
+      "description": "Le username fourni n'est pas une chaîne (nombre entier).",
+      "path_params": {
+        "username": 123
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "username"
+        }
+      ],
+      "method": "GET",
+      "path": "/user/{username}"
+    },
+    {
+      "type": "positive",
+      "scenario": "nonexistent_user",
+      "description": "Username qui n'existe pas, attendue 404.",
+      "path_params": {
+        "username": "unknownUser"
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 404,
+      "expected_violations": [],
+      "method": "GET",
+      "path": "/user/{username}"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid",
+      "description": "Mise à jour d'un utilisateur existant avec toutes les propriétés valides au format JSON.",
+      "path_params": {
+        "username": "existingUser"
+      },
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "username": "theUser",
+        "firstName": "John",
+        "lastName": "James",
+        "email": "john@email.com",
+        "password": "12345",
+        "phone": "12345",
+        "userStatus": 1
+      },
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "PUT",
+      "path": "/user/{username}"
+    },
+    {
+      "type": "positive",
+      "scenario": "limit_values",
+      "description": "Valeurs aux limites supérieures pour les champs numériques (int64 et int32).",
+      "path_params": {
+        "username": "maxIntUser"
+      },
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 9223372036854776000,
+        "username": "maxUser",
+        "firstName": "Max",
+        "lastName": "Int",
+        "email": "max@example.com",
+        "password": "pwd",
+        "phone": "99999",
+        "userStatus": 2147483647
+      },
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "PUT",
+      "path": "/user/{username}"
+    },
+    {
+      "type": "negative",
+      "scenario": "missing_path_param",
+      "description": "Paramètre de chemin obligatoire 'username' absent.",
+      "path_params": {},
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "username": "theUser"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "missing_required",
+          "field": "username"
+        }
+      ],
+      "method": "PUT",
+      "path": "/user/{username}"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_id",
+      "description": "Le champ 'id' est fourni en tant que chaîne au lieu d'un entier.",
+      "path_params": {
+        "username": "existingUser"
+      },
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": "not-an-int",
+        "username": "theUser"
+      },
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "id"
+        }
+      ],
+      "method": "PUT",
+      "path": "/user/{username}"
+    },
+    {
+      "type": "negative",
+      "scenario": "nonexistent_username",
+      "description": "Nom d'utilisateur qui n'existe pas dans le système, attendu 404.",
+      "path_params": {
+        "username": "unknownUser"
+      },
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": {
+        "id": 10,
+        "username": "unknownUser"
+      },
+      "expected_status": 404,
+      "expected_violations": [],
+      "method": "PUT",
+      "path": "/user/{username}"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_content_type",
+      "description": "Envoi d'un corps au format texte alors que le Content-Type indique JSON.",
+      "path_params": {
+        "username": "existingUser"
+      },
+      "query_params": {},
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "json_body": "plain text not json",
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "json_body"
+        }
+      ],
+      "method": "PUT",
+      "path": "/user/{username}"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_existing_user",
+      "description": "Delete an existing user with a typical username.",
+      "path_params": {
+        "username": "john_doe"
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "DELETE",
+      "path": "/user/{username}"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_long_username",
+      "description": "Delete a user with a very long username (255 characters).",
+      "path_params": {
+        "username": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 200,
+      "expected_violations": [],
+      "method": "DELETE",
+      "path": "/user/{username}"
+    },
+    {
+      "type": "positive",
+      "scenario": "valid_nonexistent_user",
+      "description": "Attempt to delete a user that does not exist, expecting a 404 response.",
+      "path_params": {
+        "username": "nonexistent_user_12345"
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 404,
+      "expected_violations": [],
+      "method": "DELETE",
+      "path": "/user/{username}"
+    },
+    {
+      "type": "negative",
+      "scenario": "missing_username",
+      "description": "Omit the required path parameter 'username'.",
+      "path_params": {},
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "missing_required",
+          "field": "username"
+        }
+      ],
+      "method": "DELETE",
+      "path": "/user/{username}"
+    },
+    {
+      "type": "negative",
+      "scenario": "invalid_type_username",
+      "description": "Provide 'username' as a number instead of a string.",
+      "path_params": {
+        "username": 12345
+      },
+      "query_params": {},
+      "headers": {},
+      "json_body": null,
+      "expected_status": 400,
+      "expected_violations": [
+        {
+          "kind": "invalid_type",
+          "field": "username"
+        }
+      ],
+      "method": "DELETE",
+      "path": "/user/{username}"
+    }
+  ]
+}
