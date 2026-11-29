@@ -1,24 +1,33 @@
 
 from fastapi import FastAPI, UploadFile, File, HTTPException
-from pathlib import Path
 import tempfile
 from backend.app.generator.scenario_validator import (
     validate_scenarios,
     validate_python_scenarios,
 )
+from urllib.parse import urlsplit
+from urllib.parse import urlparse
+from pathlib import Path
 
 from backend.app.parser.openapi_parser import (
     load_specification,
     extract_operations,
 )
 
-from backend.app.generator.scenario_generator import generate_scenarios
+from backend.app.generator.scenario_generator import (
+    generate_scenarios,
+    normalize_scenarios,
+)
 
 
 from backend.app.generator.llm_scenario_generator import (
     generate_scenarios_with_llm,
 )
-from backend.app.executor.api_executor import execute_scenarios_from_file
+# from backend.app.executor.api_executor import execute_scenarios_from_file
+from backend.app.executor.api_executor import (
+    execute_scenarios_from_file,
+    save_scenarios,
+)
 from pydantic import BaseModel, HttpUrl
 
 app = FastAPI(
@@ -40,17 +49,66 @@ def health_check() -> dict:
     }
 
 
-@app.post("/api/execute-tests", tags=["Test Execution"])
+# @app.post(
+#     "/api/execute-tests",
+#     tags=["Test Execution"],
+#     responses={400: {"description": "Requête invalide"}, 404: {"description": "Scénarios introuvables"}},
+# )
+# def execute_generated_tests(request: ExecuteTestsRequest):
+#     try:
+#         return execute_scenarios_from_file(str(request.base_url))
+#     except FileNotFoundError as error:
+#         raise HTTPException(status_code=404, detail=str(error)) from error
+#     except ValueError as error:
+#         raise HTTPException(status_code=400, detail=str(error)) from error
+
+@app.post(
+    "/api/execute-tests",
+    tags=["Test Execution"],
+    responses={
+        400: {"description": "Requête invalide"},
+        404: {"description": "Scénarios introuvables"},
+    },
+)
 def execute_generated_tests(request: ExecuteTestsRequest):
+
+    # parsed_url = urlsplit(str(request.base_url))
+
+    # # Autoriser uniquement notre API locale
+    # if (
+    #     parsed_url.scheme != "http"
+    #     or parsed_url.hostname not in {"127.0.0.1", "localhost"}
+    #     or parsed_url.port != 8000
+    #     or parsed_url.path not in {"", "/"}
+    #     or parsed_url.query
+    #     or parsed_url.fragment
+    # ):
+    #     raise HTTPException(
+    #         status_code=400,
+    #         detail="Seule l'API locale sur le port 8000 est autorisée."
+    #     )
+    parsed_url = urlparse(str(request.base_url))
+
+    if parsed_url.scheme not in {"http", "https"}:
+        raise HTTPException(
+        status_code=400,
+        detail="Seules les URL HTTP et HTTPS sont autorisées."
+    )
+
     try:
         return execute_scenarios_from_file(str(request.base_url))
+
     except FileNotFoundError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
+
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
-
-
-@app.post("/api/analyze", tags=["OpenAPI"])
+        
+@app.post(
+    "/api/analyze",
+    tags=["OpenAPI"],
+    responses={400: {"description": "Format non pris en charge"}},
+)
 async def analyze_openapi(file: UploadFile = File(...)):
     filename = file.filename or ""
 
@@ -96,7 +154,11 @@ async def analyze_openapi(file: UploadFile = File(...)):
             detail=f"Erreur lors de l'analyse OpenAPI : {error}"
         )
 
-@app.post("/api/generate-tests", tags=["Test Generation"])
+@app.post(
+    "/api/generate-tests",
+    tags=["Test Generation"],
+    responses={400: {"description": "Format non pris en charge"}},
+)
 async def generate_api_tests(file: UploadFile = File(...)):
     filename = file.filename or ""
 
@@ -176,8 +238,10 @@ async def generate_api_tests(file: UploadFile = File(...)):
 
 
             # 4. Fusion des scénarios acceptés
-            final_scenarios = accepted_python + accepted_llm
-
+            final_scenarios = normalize_scenarios(
+                accepted_python + accepted_llm
+            )
+            save_scenarios(final_scenarios)
             # 5. Résumé
             return {
                 "status": "success",

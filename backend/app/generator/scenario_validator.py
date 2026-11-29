@@ -1,6 +1,8 @@
 
 from typing import Any
 
+from backend.app.generator.test_data_generator import schema_accepts_value
+
 
 
 def collect_schema_violations(
@@ -271,6 +273,21 @@ def validate_scenarios(
         if not isinstance(query_params, dict):
             errors.append("query_params doit être un dictionnaire.")
             query_params = {}
+        else:
+            query_params = dict(query_params)
+
+        for parameter in parameters:
+            name = parameter.get("name")
+            schema = parameter.get("schema", {})
+            if (
+                parameter.get("in") == "query"
+                and schema.get("type") == "array"
+                and name in query_params
+                and not isinstance(query_params[name], list)
+            ):
+                query_params[name] = [query_params[name]]
+
+        scenario = {**scenario, "query_params": query_params}
 
         # Vérifier les paramètres obligatoires
         missing_path = required_path_params - set(path_params.keys())
@@ -298,11 +315,18 @@ def validate_scenarios(
         # Vérifier le statut HTTP attendu
         expected_status = scenario.get("expected_status")
 
-        if expected_status is not None:
-            if str(expected_status) not in documented_statuses:
-                errors.append(
-                    f"Statut HTTP {expected_status} non documenté."
-                )
+        if (
+            isinstance(expected_status, bool)
+            or expected_status is None
+            or not str(expected_status).isdigit()
+        ):
+            errors.append("Un statut HTTP attendu est obligatoire.")
+        elif str(expected_status) not in documented_statuses:
+            errors.append(
+                f"Statut HTTP {expected_status} non documenté."
+            )
+        elif str(expected_status).startswith("5"):
+            errors.append("Un statut 5xx ne peut pas être attendu.")
 
         
         # Vérifier le corps JSON selon le type de scénario
@@ -320,15 +344,37 @@ def validate_scenarios(
                     "Un scénario positif ne doit pas déclarer d'anomalies."
                 )
 
+            for location, values in (
+                ("path", path_params),
+                ("query", query_params),
+            ):
+                for name, value in values.items():
+                    parameter = next(
+                        (
+                            item
+                            for item in parameters
+                            if item.get("in") == location
+                            and item.get("name") == name
+                        ),
+                        None,
+                    )
+                    if parameter is None:
+                        errors.append(
+                            f"Paramètre {location} non documenté : {name}."
+                        )
+                    elif not schema_accepts_value(
+                        value,
+                        parameter.get("schema", {}),
+                    ):
+                        errors.append(
+                            f"Valeur invalide pour le paramètre {name}."
+                        )
+
             if body_required and json_body is None:
                 errors.append("Le corps de la requête est obligatoire.")
 
             elif json_body is not None and body_schema:
-                if not isinstance(json_body, dict):
-                    errors.append("json_body doit être un objet JSON.")
-                else:
-                    body_errors = validate_object(json_body, body_schema)
-                    errors.extend(body_errors)
+                errors.extend(validate_body_value(json_body, body_schema))
 
         elif scenario_type == "negative":
 
@@ -530,6 +576,46 @@ def validate_object(
 
     return errors
 
+
+def validate_body_value(
+    value: Any,
+    schema: dict[str, Any],
+    prefix: str = "json_body",
+) -> list[str]:
+    """Valide un corps JSON d'objet, de tableau ou de valeur simple."""
+
+    schema_type = schema.get("type")
+    if not validate_value_type(value, schema):
+        return [
+            f"{prefix} doit être de type {schema_type}."
+        ]
+
+    if schema_type == "object":
+        return validate_object(value, schema, prefix=f"{prefix}.")
+
+    if schema_type == "array":
+        errors = []
+        if len(value) < schema.get("minItems", 0):
+            errors.append(f"{prefix} contient trop peu d'éléments.")
+        if "maxItems" in schema and len(value) > schema["maxItems"]:
+            errors.append(f"{prefix} contient trop d'éléments.")
+        item_schema = schema.get("items", {})
+        for index, item in enumerate(value):
+            errors.extend(
+                validate_body_value(
+                    item,
+                    item_schema,
+                    prefix=f"{prefix}[{index}]",
+                )
+            )
+        return errors
+
+    if not schema_accepts_value(value, schema):
+        return [f"Valeur invalide pour {prefix}."]
+
+    return []
+
+
 def validate_python_scenarios(
     scenarios: list[dict[str, Any]],
     operation: dict[str, Any],
@@ -617,6 +703,33 @@ def validate_python_scenarios(
         scenario_name = scenario.get("scenario")
 
         parameter_name = scenario.get("parameter")
+        intentional_parameter_violation = scenario_name in {
+            "invalid_type",
+            "invalid_enum",
+            "empty",
+            "boundary",
+        }
+
+        for location, values in (
+            ("path", path_params),
+            ("query", query_params),
+        ):
+            for name, value in values.items():
+                parameter = parameter_map.get((location, name))
+                if parameter is None:
+                    errors.append(
+                        f"Paramètre {location} non documenté : {name}."
+                    )
+                elif not (
+                    name == parameter_name
+                    and intentional_parameter_violation
+                ) and not schema_accepts_value(
+                    value,
+                    parameter.get("schema", {}),
+                ):
+                    errors.append(
+                        f"Valeur invalide pour le paramètre {name}."
+                    )
 
         if parameter_name is not None:
 
@@ -659,25 +772,27 @@ def validate_python_scenarios(
                             errors.append(
                                 f"{parameter_name} devrait avoir un type invalide."
                             )
-                    elif not is_valid_type:
-                        errors.append(
-                            f"Type incorrect pour {parameter_name}."
-                        )
-
-                    if is_valid_type and not validate_value_format(
-                        value, schema
+                    elif scenario_name == "invalid_enum":
+                        if (
+                            not is_valid_type
+                            or "enum" not in schema
+                            or value in schema["enum"]
+                        ):
+                            errors.append(
+                                f"{parameter_name} devrait avoir une valeur "
+                                "hors énumération."
+                            )
+                    elif scenario_name == "empty":
+                        if value != "" or schema_accepts_value(value, schema):
+                            errors.append(
+                                f"{parameter_name} ne viole pas minLength."
+                            )
+                    elif (
+                        scenario_name != "boundary"
+                        and not schema_accepts_value(value, schema)
                     ):
                         errors.append(
-                            f"Format incorrect pour {parameter_name}."
-                        )
-
-                    if (
-                        is_valid_type
-                        and "enum" in schema
-                        and value not in schema["enum"]
-                    ):
-                        errors.append(
-                            f"Valeur non autorisée pour {parameter_name}."
+                            f"Valeur invalide pour le paramètre {parameter_name}."
                         )
 
                     if scenario.get("value") != value:
@@ -691,6 +806,7 @@ def validate_python_scenarios(
             "valid_request",
             "valid",
             "invalid_type",
+            "invalid_enum",
             "empty",
             "non_existing",
             "boundary",
@@ -709,11 +825,19 @@ def validate_python_scenarios(
             errors.append(
                 "expected_status_candidates doit être une liste."
             )
+        elif not status_candidates:
+            errors.append(
+                "expected_status_candidates ne peut pas être vide."
+            )
         else:
             for status in status_candidates:
                 if str(status) not in documented_statuses:
                     errors.append(
                         f"Statut HTTP non documenté : {status}."
+                    )
+                elif str(status).startswith("5"):
+                    errors.append(
+                        f"Un statut 5xx ne peut pas être attendu : {status}."
                     )
 
         # 7. Vérifier le corps JSON
@@ -734,12 +858,7 @@ def validate_python_scenarios(
             errors.append("Le corps JSON obligatoire est absent.")
 
         elif json_body is not None and body_schema:
-            if not isinstance(json_body, dict):
-                errors.append("json_body doit être un dictionnaire.")
-            else:
-                errors.extend(
-                    validate_object(json_body, body_schema)
-                )
+            errors.extend(validate_body_value(json_body, body_schema))
 
         # 8. Décision finale
         if errors:

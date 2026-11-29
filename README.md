@@ -61,7 +61,44 @@ uvicorn backend.app.main:app --reload
 
 Puis ouvre `http://127.0.0.1:8000/docs`.
 
-## 6. Feuille de route
+## 6. Schemathesis
+
+[Schemathesis](https://schemathesis.readthedocs.io/) génère des requêtes à partir du contrat OpenAPI et vérifie les réponses (pas d'erreur 5xx, code et contenu conformes au schéma).
+
+La configuration est dans `schemathesis.toml` et les tests sont dans `backend/tests/test_schemathesis.py`. Cette intégration :
+
+- charge l'application FastAPI directement en mémoire via ASGI;
+- désactive `POST /api/execute-tests` pour éviter les requêtes externes;
+- désactive les vérifications de positivité sur les routes qui utilisent un fichier uploadé ou le LLM;
+- impose un timeout de requête de 10 secondes.
+
+Depuis la racine, avec l'environnement virtuel activé :
+
+```powershell
+pytest backend/tests/test_schemathesis.py
+```
+
+Pour viser l'API déjà démarrée sur `http://127.0.0.1:8000` :
+
+```powershell
+schemathesis run http://127.0.0.1:8000/openapi.json --config-file schemathesis.toml
+```
+
+Pour une autre API autorisée, passe le schéma et l'URL de base :
+
+```powershell
+schemathesis run examples/swagger.json --url https://petstore3.swagger.io/api/v3
+```
+
+Avant tout push, exécute au minimum :
+
+```powershell
+python -m pytest -q
+```
+
+Ne lance ces commandes que sur une API locale, de démonstration ou explicitement autorisée. Ne lance pas Schemathesis contre la production, sans données de test dédiées ni autorisation explicite.
+
+## 7. Feuille de route
 
 1. Parser OpenAPI et validation de la spécification.
 2. Génération de scénarios de tests déterministes.

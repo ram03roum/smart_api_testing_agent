@@ -6,3 +6,4 @@ requests
 pytest
 openapi-spec-validator
 jsonschema
+schemathesis==4.34.4

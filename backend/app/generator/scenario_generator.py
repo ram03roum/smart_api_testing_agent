@@ -1,8 +1,10 @@
 
+import json
 from typing import Any
 
 from backend.app.generator.test_data_generator import (
     generate_parameter_values,
+    schema_accepts_value,
 )
 
 
@@ -188,21 +190,26 @@ def generate_scenarios(
             if str(code).startswith("2")
         ]
 
-        error_codes = [
+        client_error_codes = [
             code for code in responses
-            if str(code).startswith(("4", "5"))
+            if str(code).startswith("4")
         ]
 
         validation_error_codes = [
-            code for code in error_codes
+            code for code in client_error_codes
             if str(code) in {"400", "422"}
+        ]
+
+        operation_parameters = [
+            parameter
+            for parameter in operation.get("parameters", [])
+            if isinstance(parameter, dict)
         ]
 
         required_parameters = [
             parameter
-            for parameter in operation.get("parameters", [])
-            if isinstance(parameter, dict)
-            and parameter.get("required", False)
+            for parameter in operation_parameters
+            if parameter.get("required", False)
         ]
 
         # Valeurs de base pour tous les paramètres obligatoires
@@ -238,7 +245,7 @@ def generate_scenarios(
         # 2. Scénarios des paramètres obligatoires
         scenario_number = 2
 
-        for parameter in required_parameters:
+        for parameter in operation_parameters:
             generated_values = generate_parameter_values(parameter)
 
             for generated_value in generated_values:
@@ -259,16 +266,25 @@ def generate_scenarios(
 
                 if scenario_type == "valid":
                     expected_codes = success_codes
-                elif scenario_type in {"invalid_type", "empty"}:
+                elif scenario_type in {"invalid_type", "invalid_enum", "empty"}:
+                    expected_codes = validation_error_codes or client_error_codes
+                elif scenario_type == "boundary":
                     expected_codes = (
-                        validation_error_codes or error_codes
+                        success_codes
+                        if schema_accepts_value(
+                            value,
+                            parameter.get("schema", {}),
+                        )
+                        else client_error_codes
                     )
-                elif scenario_type in {"non_existing", "boundary"}:
-                    # Le contrat ne permet pas toujours de prédire
-                    # un statut précis pour ces valeurs.
-                    expected_codes = success_codes + error_codes
+                elif scenario_type == "non_existing":
+                    expected_codes = (
+                        ["404"]
+                        if "404" in {str(code) for code in responses}
+                        else success_codes + client_error_codes
+                    )
                 else:
-                    expected_codes = error_codes
+                    expected_codes = client_error_codes
 
                 scenarios.append({
                     "id": f"TC-{index}-{scenario_number:02d}",
@@ -311,8 +327,81 @@ def generate_scenarios(
                 "query_params": base_query_params.copy(),
                 "headers": headers.copy(),
                 "expected_status_candidates": (
-                    validation_error_codes or error_codes
+                    validation_error_codes or client_error_codes
                 ),
             })
 
     return scenarios
+
+
+def normalize_scenarios(
+    scenarios: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Unifie les statuts attendus, complète les identifiants et déduplique."""
+
+    normalized = []
+    seen_requests = set()
+    existing_ids = {
+        scenario.get("id")
+        for scenario in scenarios
+        if isinstance(scenario, dict) and scenario.get("id")
+    }
+    llm_index = 1
+
+    for scenario in scenarios:
+        item = dict(scenario)
+        candidates = item.get("expected_status_candidates")
+        if candidates is None:
+            expected_status = item.pop("expected_status", None)
+            candidates = [] if expected_status is None else [expected_status]
+        elif not isinstance(candidates, list):
+            raise ValueError("expected_status_candidates doit être une liste.")
+
+        candidates = list(dict.fromkeys(str(status) for status in candidates))
+        if not candidates:
+            raise ValueError(
+                f"Le scénario {item.get('scenario')} n'a aucun statut attendu."
+            )
+        item["expected_status_candidates"] = candidates
+        item.pop("expected_status", None)
+        if item.get("type") not in {"positive", "negative"}:
+            is_negative = item.get("scenario") in {
+                "invalid_type",
+                "invalid_enum",
+                "empty",
+                "missing_request_body",
+            } or (
+                item.get("scenario") == "boundary"
+                and all(status.startswith("4") for status in candidates)
+            )
+            item["type"] = "negative" if is_negative else "positive"
+
+        request_key = json.dumps(
+            [
+                item.get("method"),
+                item.get("path"),
+                item.get("path_params", {}),
+                item.get("query_params", {}),
+                item.get("headers", {}),
+                item.get("json_body"),
+                sorted(item["expected_status_candidates"]),
+            ],
+            sort_keys=True,
+            ensure_ascii=False,
+        )
+        if request_key in seen_requests:
+            continue
+
+        if not item.get("id"):
+            scenario_id = f"LLM-{llm_index:04d}"
+            while scenario_id in existing_ids:
+                llm_index += 1
+                scenario_id = f"LLM-{llm_index:04d}"
+            item["id"] = scenario_id
+            existing_ids.add(scenario_id)
+            llm_index += 1
+
+        seen_requests.add(request_key)
+        normalized.append(item)
+
+    return normalized
