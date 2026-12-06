@@ -1,8 +1,8 @@
 # Test Executor
 
-L'endpoint `POST /api/execute-tests` lit directement
-`examples/response_swagger.json` et exécute les scénarios contenant `method` et
-`path`. Fournis l'URL de base d'une API de test autorisée dans le corps JSON :
+L'endpoint `POST /api/execute-tests` lit `generated/scenarios.json`, le fichier
+produit par `/api/generate-tests`, et exécute les scénarios contenant `method`
+et `path`. Fournis l'URL de base de l'API à tester dans le corps JSON :
 
 ```json
 {
@@ -10,12 +10,11 @@ L'endpoint `POST /api/execute-tests` lit directement
 }
 ```
 
-Le format généré par Python utilise `expected_status_candidates`; celui du LLM
-utilise `expected_status`, `headers` et `json_body`. L'exécuteur prend en charge
-les deux. Un scénario sans `method` ou `path` est marqué `skipped` avec une
-raison explicite, car le fichier actuel n'inclut pas sa route pour ces entrées.
-Les chemins contenant des paramètres sans valeur correspondante sont également
-ignorés.
+Le générateur écrit `expected_status_candidates`, `headers` et `json_body` pour
+les scénarios Python comme LLM. L'exécuteur accepte aussi `expected_status` et
+`expected_statuses` pour les anciens fichiers. Un scénario sans `method` ou
+`path`, ou avec un paramètre de chemin sans valeur, est marqué `SKIPPED` avec
+une raison explicite.
 Le rapport contient un statut `PASS`, `FAIL`, `ERROR` ou `SKIPPED` par scénario.
 Chaque résultat détaille l'opération, le statut HTTP attendu et reçu, le temps
 de réponse, le type et le corps de la réponse, ainsi que la raison d'un échec,

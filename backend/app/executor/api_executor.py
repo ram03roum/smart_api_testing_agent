@@ -316,6 +316,7 @@ def execute_request(
     headers: dict[str, str] | None = None,
     json_body: Any = None,
     timeout: int = 15,
+    session: requests.Session | None = None,
 ) -> dict[str, Any]:
     """Exécute une requête HTTP à partir d'un scénario."""
 
@@ -330,7 +331,8 @@ def execute_request(
     start_time = time.perf_counter()
 
     try:
-        response = requests.request(
+        requester = session if session is not None else requests
+        response = requester.request(
             method=method.upper(),
             url=url,
             params=params,
@@ -400,11 +402,12 @@ def load_scenarios(
     return scenarios
 
 
-def execute_scenarios(
+def _execute_scenarios(
     base_url: str,
     scenarios: list[dict[str, Any]],
     timeout: int = 15,
     progress_callback=None,
+    session: requests.Session | None = None,
 ) -> dict[str, Any]:
     """Exécute une liste de scénarios et classe les résultats."""
 
@@ -435,10 +438,14 @@ def execute_scenarios(
         expected_statuses = scenario.get("expected_status_candidates")
 
         if expected_statuses is None:
+            expected_statuses = scenario.get("expected_statuses")
+
+        if expected_statuses is None:
             expected_status = scenario.get("expected_status")
-            expected_statuses = (
-                [] if expected_status is None else [expected_status]
-            )
+            expected_statuses = [] if expected_status is None else [expected_status]
+
+        if isinstance(expected_statuses, (int, str)):
+            expected_statuses = [expected_statuses]
 
         if not isinstance(expected_statuses, list):
             result.update(
@@ -555,6 +562,7 @@ def execute_scenarios(
             headers=headers,
             json_body=scenario.get("json_body"),
             timeout=timeout,
+            session=session,
         )
 
         result["execution"] = execution
@@ -602,7 +610,6 @@ def execute_scenarios(
         )
         for status in ("PASS", "FAIL", "ERROR", "SKIPPED")
     }
-
     return {
         "total": len(results),
         "summary": summary,
@@ -613,6 +620,23 @@ def execute_scenarios(
         "results": results,
     }
 
+
+def execute_scenarios(
+    base_url: str,
+    scenarios: list[dict[str, Any]],
+    timeout: int = 15,
+    progress_callback=None,
+) -> dict[str, Any]:
+    """Exécute séquentiellement une campagne avec une session réutilisée."""
+
+    with requests.Session() as session:
+        return _execute_scenarios(
+            base_url=base_url,
+            scenarios=scenarios,
+            timeout=timeout,
+            progress_callback=progress_callback,
+            session=session,
+        )
 
 def execute_scenarios_from_file(
     base_url: str,

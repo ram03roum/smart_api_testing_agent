@@ -7,6 +7,11 @@ from backend.app.generator.test_data_generator import (
     schema_accepts_value,
 )
 
+_VALIDATED_FORMATS = {
+    "date", "date-time", "email", "hostname", "ipv4", "ipv6", "uri",
+    "uri-reference", "uuid", "regex", "json-pointer", "int32", "int64",
+}
+
 
 def generate_value_from_schema(
     schema: dict[str, Any],
@@ -28,7 +33,9 @@ def generate_value_from_schema(
     if isinstance(schema.get("enum"), list) and schema["enum"]:
         return schema["enum"][0]
 
-    schema_type = schema.get("type")
+    schema_type = schema.get("type") or (
+        "object" if "properties" in schema else None
+    )
 
     if schema_type == "string":
         string_format = schema.get("format")
@@ -337,7 +344,12 @@ def generate_scenarios(
 def normalize_scenarios(
     scenarios: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Unifie les statuts attendus, complète les identifiants et déduplique."""
+    """Unifie les formats de scénario et retire les doublons réels.
+
+    Les libellés historiques de cas positifs ``valid`` et ``valid_request``
+    sont traités comme le même objectif. Les cas négatifs restent distincts
+    selon leur type, leur cible et les violations déclarées.
+    """
 
     normalized = []
     seen_requests = set()
@@ -349,7 +361,20 @@ def normalize_scenarios(
     llm_index = 1
 
     for scenario in scenarios:
+        if not isinstance(scenario, dict):
+            raise ValueError("Chaque scénario doit être un objet JSON.")
         item = dict(scenario)
+        for field in ("method", "path"):
+            if not isinstance(item.get(field), str) or not item[field].strip():
+                raise ValueError(f"Le champ obligatoire '{field}' est absent ou invalide.")
+        if not isinstance(item.get("scenario"), str) or not item["scenario"].strip():
+            raise ValueError("Le champ obligatoire 'scenario' est absent ou invalide.")
+        item["method"] = item["method"].upper()
+        for field in ("path_params", "query_params", "headers"):
+            if field not in item:
+                item[field] = {}
+            if not isinstance(item[field], dict):
+                raise ValueError(f"{field} doit être un objet JSON.")
         candidates = item.get("expected_status_candidates")
         if candidates is None:
             expected_status = item.pop("expected_status", None)
@@ -357,6 +382,13 @@ def normalize_scenarios(
         elif not isinstance(candidates, list):
             raise ValueError("expected_status_candidates doit être une liste.")
 
+        if any(
+            isinstance(status, bool)
+            or not str(status).isdigit()
+            or not 100 <= int(status) <= 599
+            for status in candidates
+        ):
+            raise ValueError("Les statuts HTTP attendus doivent être des codes compris entre 100 et 599.")
         candidates = list(dict.fromkeys(str(status) for status in candidates))
         if not candidates:
             raise ValueError(
@@ -375,6 +407,23 @@ def normalize_scenarios(
                 and all(status.startswith("4") for status in candidates)
             )
             item["type"] = "negative" if is_negative else "positive"
+        test_name = str(item.get("scenario", "")).lower()
+        test_goal = (
+            "valid"
+            if test_name in {"valid", "valid_request"}
+            else test_name
+        )
+        if item.get("type") == "negative" and item.get("expected_violations"):
+            test_goal = "violations:" + json.dumps(
+                sorted(
+                    item["expected_violations"],
+                    key=lambda value: json.dumps(value, sort_keys=True),
+                ),
+                sort_keys=True,
+                ensure_ascii=False,
+            )
+        if not isinstance(item.get("description"), str) or not item["description"].strip():
+            item["description"] = test_goal.replace("_", " ").capitalize()
 
         request_key = json.dumps(
             [
@@ -382,9 +431,18 @@ def normalize_scenarios(
                 item.get("path"),
                 item.get("path_params", {}),
                 item.get("query_params", {}),
-                item.get("headers", {}),
+                {
+                    str(name).casefold(): value
+                    for name, value in item.get("headers", {}).items()
+                },
                 item.get("json_body"),
-                sorted(item["expected_status_candidates"]),
+                item.get("type"),
+                test_goal,
+                item.get("parameter"),
+                sorted(
+                    item.get("expected_violations", []),
+                    key=lambda value: json.dumps(value, sort_keys=True),
+                ),
             ],
             sort_keys=True,
             ensure_ascii=False,
@@ -405,3 +463,188 @@ def normalize_scenarios(
         normalized.append(item)
 
     return normalized
+
+
+def expected_status_for_scenario(
+    scenario: dict[str, Any],
+    operation: dict[str, Any],
+) -> int | None:
+    """Choisit un statut attendu documenté sans tenir compte du LLM."""
+
+    candidates = expected_status_candidates_for_scenario(scenario, operation)
+    return int(candidates[0]) if candidates else None
+
+
+def expected_status_candidates_for_scenario(
+    scenario: dict[str, Any],
+    operation: dict[str, Any],
+) -> list[str]:
+    """Return all documented 2xx/4xx status codes appropriate to the case."""
+
+    prefix = "4" if scenario.get("type") == "negative" else "2"
+    return [
+        str(code) for code in operation.get("responses", [])
+        if len(str(code)) == 3 and str(code).startswith(prefix) and str(code).isdigit()
+    ]
+
+
+def llm_test_objectives(
+    operation: dict[str, Any],
+    python_scenarios: list[dict[str, Any]] | None = None,
+) -> list[dict[str, str]]:
+    """Identify contract-backed cases not already represented by Python."""
+
+    python_scenarios = python_scenarios or []
+    covered_parameter_cases = {
+        (scenario.get("scenario"), scenario.get("parameter"))
+        for scenario in python_scenarios
+    }
+    objectives: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+
+    def add(kind: str, field: str, source: str) -> None:
+        key = (kind, field)
+        if key in seen:
+            return
+        seen.add(key)
+        objectives.append({"kind": kind, "field": field, "source": source})
+
+    for parameter in operation.get("parameters", []):
+        if not isinstance(parameter, dict):
+            continue
+        name = str(parameter.get("name", ""))
+        location = str(parameter.get("in", "query"))
+        schema = parameter.get("schema", {})
+        if not name or not isinstance(schema, dict):
+            continue
+        field = f"{location}.{name}"
+        scenario_names = {
+            scenario
+            for scenario, parameter_name in covered_parameter_cases
+            if parameter_name == name
+        }
+        if (
+            parameter.get("required")
+            and location in {"query", "header"}
+            and "missing_required" not in scenario_names
+        ):
+            add("missing_required", field, "parameter")
+        if schema.get("enum") and "invalid_enum" not in scenario_names:
+            add("invalid_enum", field, "parameter")
+        if schema.get("format") in _VALIDATED_FORMATS and "invalid_format" not in scenario_names:
+            add("invalid_format", field, "parameter")
+        if schema.get("pattern"):
+            add("invalid_pattern", field, "parameter")
+        if schema.get("type") in {"integer", "number"}:
+            has_python_boundary = "boundary" in scenario_names
+            if "minimum" in schema or "exclusiveMinimum" in schema:
+                if not has_python_boundary:
+                    add("lower_boundary", field, "parameter")
+                add("invalid_numeric_constraint", field, "parameter")
+            if ("maximum" in schema or "exclusiveMaximum" in schema) and (
+                "minimum" in schema or "exclusiveMinimum" in schema
+            ):
+                add("upper_boundary", field, "parameter")
+                add("invalid_numeric_constraint", field, "parameter")
+            elif ("maximum" in schema or "exclusiveMaximum" in schema) and not has_python_boundary:
+                add("upper_boundary", field, "parameter")
+                add("invalid_numeric_constraint", field, "parameter")
+        if schema.get("type") == "string":
+            if "maxLength" in schema:
+                add("invalid_string_constraint", field, "parameter")
+
+    optional_parameters = [
+        parameter for parameter in operation.get("parameters", [])
+        if isinstance(parameter, dict) and not parameter.get("required")
+        and parameter.get("in") in {"query", "header"}
+    ]
+    if len(optional_parameters) >= 2:
+        names = "+".join(
+            f"{parameter.get('in')}.{parameter.get('name')}"
+            for parameter in optional_parameters
+        )
+        add("parameter_combination", names, "interaction")
+    varied_parameters = [
+        parameter for parameter in operation.get("parameters", [])
+        if isinstance(parameter, dict)
+        and parameter.get("in") in {"path", "query", "header"}
+        and (
+            len(parameter.get("schema", {}).get("enum", [])) > 1
+            or "minimum" in parameter.get("schema", {})
+            or "maximum" in parameter.get("schema", {})
+        )
+    ]
+    if len(varied_parameters) >= 2:
+        names = "+".join(
+            f"{parameter.get('in')}.{parameter.get('name')}"
+            for parameter in varied_parameters
+        )
+        add("parameter_combination", names, "interaction")
+
+    request_body = operation.get("request_body") or {}
+    content = request_body.get("content", {})
+    body_schema = next(
+        (
+            media.get("schema", {})
+            for media_type, media in content.items()
+            if isinstance(media, dict)
+            and (media_type == "application/json" or media_type.endswith("+json"))
+        ),
+        {},
+    ) if isinstance(content, dict) else {}
+
+    def walk_body(schema: Any, prefix: str = "", depth: int = 0) -> None:
+        if not isinstance(schema, dict):
+            return
+        if schema.get("nullable"):
+            add("nullable_value", prefix or "json_body", "body")
+        if schema.get("enum"):
+            add("invalid_enum", prefix or "json_body", "body")
+        if schema.get("format") in _VALIDATED_FORMATS:
+            add("invalid_format", prefix or "json_body", "body")
+        if schema.get("pattern"):
+            add("invalid_pattern", prefix or "json_body", "body")
+        if "minLength" in schema:
+            add("minLength_boundary", prefix or "json_body", "body")
+        if "maxLength" in schema:
+            add("maxLength_boundary", prefix or "json_body", "body")
+        if "minLength" in schema or "maxLength" in schema:
+            add("invalid_string_constraint", prefix or "json_body", "body")
+        if "minimum" in schema or "exclusiveMinimum" in schema:
+            add("lower_boundary", prefix or "json_body", "body")
+            add("invalid_numeric_constraint", prefix or "json_body", "body")
+        if "maximum" in schema or "exclusiveMaximum" in schema:
+            add("upper_boundary", prefix or "json_body", "body")
+            add("invalid_numeric_constraint", prefix or "json_body", "body")
+        if schema.get("type") == "array":
+            if "minItems" in schema:
+                add("minItems_boundary", prefix or "json_body", "body")
+                add("invalid_array_constraint", prefix or "json_body", "body")
+            if "maxItems" in schema:
+                add("maxItems_boundary", prefix or "json_body", "body")
+                add("invalid_array_constraint", prefix or "json_body", "body")
+            if schema.get("uniqueItems"):
+                add("invalid_array_constraint", prefix or "json_body", "body")
+            walk_body(schema.get("items", {}), f"{prefix}[0]" if prefix else "json_body[0]", depth + 1)
+        if schema.get("type") == "object":
+            if "minProperties" in schema or "maxProperties" in schema or schema.get("additionalProperties") is False:
+                add("invalid_object_constraint", prefix or "json_body", "body")
+        for name, child in schema.get("properties", {}).items():
+            field = f"{prefix}.{name}" if prefix else name
+            if name in schema.get("required", []):
+                add("missing_required", field, "body")
+            else:
+                add("optional_property_absent", field, "body")
+            walk_body(child, field, depth + 1)
+
+    walk_body(body_schema)
+    return objectives
+
+
+def operation_needs_llm_scenarios(
+    operation: dict[str, Any],
+    python_scenarios: list[dict[str, Any]] | None = None,
+) -> bool:
+    """Compatibility helper backed by uncovered, testable objectives."""
+
+    return bool(llm_test_objectives(operation, python_scenarios))

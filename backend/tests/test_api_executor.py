@@ -54,12 +54,19 @@ def test_execute_scenarios_adapts_expected_status_and_body(monkeypatch):
                 "headers": {"Content-Type": "application/json"},
                 "expected_status": 200,
             },
+            {
+                "scenario": "legacy-statuses",
+                "method": "GET",
+                "path": "/items",
+                "expected_statuses": [200, 204],
+            },
         ],
     )
 
-    assert result["passed"] == 2
+    assert result["passed"] == 3
     assert sent_requests[1]["json_body"] == ["item"]
     assert sent_requests[1]["headers"] == {"Content-Type": "application/json"}
+    assert sent_requests[0]["session"] is sent_requests[1]["session"]
     assert result["results"][0]["status"] == "PASS"
     assert result["results"][0]["actual_status"] == 200
 

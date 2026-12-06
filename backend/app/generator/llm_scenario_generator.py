@@ -1,169 +1,114 @@
-
 import json
 import os
 from typing import Any
 
 from dotenv import load_dotenv
-from groq import Groq
 
-# Charger les variables du fichier .env
 load_dotenv()
-
-API_KEY = os.getenv("GROQ_API_KEY")
 MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
 
-if not API_KEY:
-    raise ValueError("GROQ_API_KEY est absente du fichier .env")
+_OMIT_FROM_PROMPT = {
+    "description", "summary", "example", "examples", "externalDocs",
+    "deprecated", "xml", "$comment", "title",
+}
 
-client = Groq(api_key=API_KEY)
+
+def _compact(value: Any) -> Any:
+    """Retire les métadonnées verbeuses sans retirer les contraintes OpenAPI."""
+
+    if isinstance(value, dict):
+        return {
+            key: _compact(child)
+            for key, child in value.items()
+            if key not in _OMIT_FROM_PROMPT
+        }
+    if isinstance(value, list):
+        return [_compact(item) for item in value]
+    return value
 
 
 def generate_scenarios_with_llm(
     operation: dict[str, Any],
+    *,
+    coverage_plan: list[dict[str, str]] | None = None,
+    python_scenarios: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
-    """
-    Utilise un LLM pour générer des scénarios de tests
-    à partir d'une opération OpenAPI.
-    """
+    """Génère des cas complémentaires selon les lacunes détectées."""
 
-    prompt = f"""
-Tu es un expert en tests d'API REST.
+    api_key = os.getenv("GROQ_API_KEY")
+    if not api_key:
+        raise ValueError("GROQ_API_KEY est absente de l'environnement.")
 
-Analyse cette opération OpenAPI :
+    try:
+        from groq import Groq
+    except ImportError as error:
+        raise RuntimeError(
+            "Le client Groq n'est pas installé. Installez la dépendance groq."
+        ) from error
 
-{json.dumps(operation, indent=2, ensure_ascii=False)}
+    operation_json = json.dumps(
+        _compact(operation), ensure_ascii=False, separators=(",", ":")
+    )
+    coverage_plan = coverage_plan or []
+    covered = sorted({
+        f"{scenario.get('scenario')}:{scenario.get('parameter', '')}"
+        for scenario in (python_scenarios or [])
+        if isinstance(scenario, dict)
+    })
+    prompt = f"""Génère des cas complémentaires pour l'opération OpenAPI suivante.
+Traite chaque objectif applicable du plan, sans inventer de règles métier ni
+répéter les cas Python déjà couverts. N'impose pas de variantes artificielles.
+Un cas négatif ne doit contenir qu'une violation intentionnelle et la déclarer
+dans expected_violations sous forme {{"kind":"...","field":"..."}}.
+Pour une violation de paramètre, field est le nom du paramètre et ajoute
+{{"location":"path|query|header"}}. Les objectifs de limite sont positifs si la
+valeur respecte la borne; sinon ils sont négatifs avec une violation déclarée.
+Utilise comme kind uniquement: missing_required, invalid_type, invalid_enum,
+invalid_format, invalid_pattern, invalid_numeric_constraint,
+invalid_string_constraint, invalid_array_constraint ou
+invalid_object_constraint.
+Les cas positifs ont expected_violations vide. expected_status doit être null.
+Utilise des valeurs compatibles pour tous les autres champs et retourne
+uniquement {{"scenarios":[...]}} avec type, scenario, description,
+path_params, query_params, headers, json_body, expected_violations,
+expected_status.
 
-
-Génère des scénarios de tests pertinents :
-
-1. Requête valide.
-2. Valeurs limites.
-3. Paramètres ou champs obligatoires manquants.
-4. Types invalides.
-5. Valeurs inexistantes ou interdites.
-6. Combinaisons de paramètres si nécessaire.
-
-Pour chaque scénario, ajoute obligatoirement un champ "type" :
-
-- "positive" : les données respectent les contraintes OpenAPI.
-- "negative" : le scénario contient volontairement une anomalie
-  pour tester le rejet de la requête par l'API.
-
-Règles importantes :
-- Les tests positifs doivent respecter les contraintes OpenAPI.
-- Les tests négatifs doivent contenir une violation volontaire et identifiable.
-- Ne considère jamais une violation volontaire comme une erreur
-  de conception du scénario.
-- N'invente pas de contraintes absentes de la documentation.
-- Utilise uniquement les paramètres et chemins documentés.
-- Les codes HTTP attendus doivent être justifiés par la documentation.
-- Si le code HTTP précis est incertain, indique null.
-- Ne propose pas de requêtes destructives.
-- Retourne uniquement un JSON valide.
-
-Pour chaque scénario, ajoute obligatoirement un champ "expected_violations".
-
-Pour les scénarios positifs :
-- expected_violations doit être une liste vide [].
-
-Pour les scénarios négatifs :
-- expected_violations doit décrire toutes les anomalies volontairement introduites.
-- Chaque anomalie doit contenir "kind" et "field".
-
-Les types d'anomalies autorisés sont :
-
-1. "missing_required" :
-   Un champ obligatoire est absent du JSON.
-
-2. "invalid_type" :
-   Un champ possède un type différent de celui défini dans OpenAPI.
-
-3. "invalid_enum" :
-   Un champ contient une valeur qui n'appartient pas à son enum.
-
-Règles supplémentaires :
-- Chaque anomalie volontaire doit être déclarée.
-- Ne crée pas d'autres anomalies non annoncées.
-- Les autres champs doivent respecter les contraintes OpenAPI.
-- N'invente pas de contraintes.
-- Ne génère pas de scénario malformed_json pour le moment.
-For nested fields inside arrays, always include the array index
-in the expected_violations field path.
-- Ne génère pas de valeurs limites numériques extrêmes
-  pour les formats int32 et int64.
-- Les tests de limites int32 et int64 seront générés
-  séparément par le générateur Python déterministe.
-- Pour les autres valeurs numériques, respecte strictement
-  les contraintes OpenAPI.
-  
-Examples:
-- For category.id, use "category.id".
-- For the id of the first object in tags, use "tags[0].id".
-- For the name of the second object in tags, use "tags[1].name".
-
-Les types d'anomalies autorisés sont :
-
-1. "missing_required" :
-   Un champ obligatoire est absent du JSON.
-
-2. "invalid_type" :
-   Un champ possède un type différent de celui défini dans OpenAPI.
-
-3. "invalid_enum" :
-   Un champ contient une valeur qui n'appartient pas à son enum.
-
-4. "invalid_format" :
-   Une valeur ne respecte pas le format déclaré dans OpenAPI.
-
-
-Format obligatoire :
-
-{{
-  "scenarios": [
-    {{
-      "type": "positive",
-      "scenario": "valid",
-      "description": "Description du test",
-      "path_params": {{}},
-      "query_params": {{}},
-      "headers": {{}},
-      "json_body": null,
-      "expected_status": 200
-    }}
-  ]
-}}
+Cas déjà couverts par Python: {json.dumps(covered, separators=(',', ':'))}
+Objectifs complémentaires à explorer: {json.dumps(coverage_plan, separators=(',', ':'))}
+Contrat OpenAPI: {operation_json}
 """
 
+    max_tokens = max(512, min(4096, 350 + len(coverage_plan) * 180))
+
+    client = Groq(api_key=api_key, timeout=30.0, max_retries=0)
     response = client.chat.completions.create(
         model=MODEL,
         messages=[
             {
                 "role": "system",
-                "content": (
-                    "Tu génères des scénarios de tests API "
-                    "en respectant strictement OpenAPI. "
-                    "Tu retournes uniquement du JSON valide."
-                ),
+                "content": "Retourne du JSON conforme à OpenAPI, sans expliquer.",
             },
-            {
-                "role": "user",
-                "content": prompt,
-            },
+            {"role": "user", "content": prompt},
         ],
-        temperature=0.2,
+        temperature=0.1,
+        max_tokens=max_tokens,
         response_format={"type": "json_object"},
     )
 
     content = response.choices[0].message.content
-
     if not content:
         raise ValueError("Le LLM n'a retourné aucun contenu.")
+    if getattr(response.choices[0], "finish_reason", None) == "length":
+        raise ValueError("La réponse Groq a été tronquée par la limite de tokens.")
 
-    result = json.loads(content)
+    try:
+        result = json.loads(content)
+    except json.JSONDecodeError as error:
+        raise ValueError("Groq a retourné un JSON invalide.") from error
 
-    scenarios = result.get("scenarios")
-
+    scenarios = result.get("scenarios") if isinstance(result, dict) else None
     if not isinstance(scenarios, list):
         raise ValueError("Format de réponse invalide : scenarios doit être une liste.")
-
+    if any(not isinstance(scenario, dict) for scenario in scenarios):
+        raise ValueError("Chaque élément de scenarios doit être un objet JSON.")
     return scenarios

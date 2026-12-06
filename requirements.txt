@@ -3,6 +3,8 @@ uvicorn[standard]
 pydantic
 pyyaml
 requests
+groq
+python-dotenv
 pytest
 openapi-spec-validator
 jsonschema

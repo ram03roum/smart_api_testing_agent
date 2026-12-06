@@ -1,11 +1,24 @@
 
+import json
+import math
+import re
 from typing import Any
+
+from jsonschema import FormatChecker
+
+
+_FORMAT_CHECKER = FormatChecker()
 
 
 def schema_accepts_value(value: Any, schema: dict[str, Any]) -> bool:
     """Vérifie les contraintes courantes d'un schéma de paramètre OpenAPI."""
 
-    schema_type = schema.get("type")
+    if value is None:
+        return bool(schema.get("nullable", False))
+
+    schema_type = schema.get("type") or (
+        "object" if "properties" in schema else None
+    )
 
     if schema_type == "string" and not isinstance(value, str):
         return False
@@ -61,12 +74,24 @@ def schema_accepts_value(value: Any, schema: dict[str, Any]) -> bool:
             return False
         if value_format == "int64" and not -(2**63) <= value <= 2**63 - 1:
             return False
+        if "multipleOf" in schema:
+            divisor = schema["multipleOf"]
+            quotient = value / divisor if divisor else math.inf
+            if not divisor or not math.isclose(quotient, round(quotient), rel_tol=1e-9, abs_tol=1e-9):
+                return False
 
     if schema_type == "string":
         if len(value) < schema.get("minLength", 0):
             return False
         if "maxLength" in schema and len(value) > schema["maxLength"]:
             return False
+        if "pattern" in schema and re.search(schema["pattern"], value) is None:
+            return False
+        if schema.get("format"):
+            try:
+                _FORMAT_CHECKER.check(value, schema["format"])
+            except Exception:
+                return False
 
     if schema_type == "array":
         if len(value) < schema.get("minItems", 0):
@@ -77,6 +102,29 @@ def schema_accepts_value(value: Any, schema: dict[str, Any]) -> bool:
         if any(
             not schema_accepts_value(item, item_schema)
             for item in value
+        ):
+            return False
+        if schema.get("uniqueItems") and len(value) != len({
+            json.dumps(item, sort_keys=True, ensure_ascii=False) for item in value
+        }):
+            return False
+
+    if schema_type == "object":
+        if len(value) < schema.get("minProperties", 0):
+            return False
+        if "maxProperties" in schema and len(value) > schema["maxProperties"]:
+            return False
+        properties = schema.get("properties", {})
+        if any(name not in value for name in schema.get("required", [])):
+            return False
+        if schema.get("additionalProperties") is False and any(
+            name not in properties for name in value
+        ):
+            return False
+        if any(
+            key in properties
+            and not schema_accepts_value(item, properties[key])
+            for key, item in value.items()
         ):
             return False
 

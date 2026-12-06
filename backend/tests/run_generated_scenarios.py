@@ -3,6 +3,7 @@ import argparse
 import json
 
 from backend.app.executor.api_executor import (
+    DEFAULT_SCENARIOS_FILE,
     execute_scenarios,
     load_scenarios,
 )
@@ -14,7 +15,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--file",
-        default="examples/response_swagger_test_1.json",
+        default=str(DEFAULT_SCENARIOS_FILE),
         help="Fichier JSON contenant les scénarios.",
     )
     parser.add_argument(

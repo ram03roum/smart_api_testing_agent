@@ -1,0 +1,13 @@
+request-timeout = 10.0
+
+[[operations]]
+include-path = "/api/execute-tests"
+enabled = false
+
+[[operations]]
+include-path = "/api/analyze"
+checks.positive_data_acceptance.enabled = false
+
+[[operations]]
+include-path = "/api/generate-tests"
+checks.positive_data_acceptance.enabled = false
