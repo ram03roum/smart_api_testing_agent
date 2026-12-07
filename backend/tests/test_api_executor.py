@@ -6,26 +6,42 @@ import pytest
 from backend.app.executor import api_executor
 
 
-def test_loads_default_generated_scenario_file():
-    scenarios = api_executor.load_scenarios()
+@pytest.fixture
+def scenarios_file(tmp_path):
+    return api_executor.save_scenarios(
+        [
+            {
+                "id": "TC-1-01",
+                "method": "GET",
+                "path": "/items",
+                "scenario": "valid_request",
+                "expected_status_candidates": ["200"],
+            }
+        ],
+        tmp_path / "scenarios.json",
+    )
 
-    assert len(scenarios) > 0
-    assert "expected_status_candidates" in scenarios[0]
-    assert all("expected_status" not in scenario for scenario in scenarios)
-    assert all(scenario.get("id") for scenario in scenarios)
+
+def test_saved_scenarios_can_be_loaded(scenarios_file):
+    scenarios = api_executor.load_scenarios(scenarios_file)
+
+    assert [scenario["id"] for scenario in scenarios] == ["TC-1-01"]
 
 
-def test_current_file_is_used_without_upload_or_network(monkeypatch):
+def test_saved_file_is_executed_without_network(monkeypatch, scenarios_file):
     monkeypatch.setattr(
         api_executor,
         "execute_request",
         lambda **kwargs: {"status_code": 200},
     )
 
-    result = api_executor.execute_scenarios_from_file("https://example.test")
-    scenarios = api_executor.load_scenarios()
+    result = api_executor.execute_scenarios_from_file(
+        "https://example.test",
+        scenarios_file,
+    )
 
-    assert result["total"] == len(scenarios)
+    assert result["total"] == 1
+    assert result["passed"] == 1
 
 
 def test_execute_scenarios_adapts_expected_status_and_body(monkeypatch):
@@ -61,6 +77,7 @@ def test_execute_scenarios_adapts_expected_status_and_body(monkeypatch):
                 "expected_statuses": [200, 204],
             },
         ],
+        allow_destructive=True,
     )
 
     assert result["passed"] == 3

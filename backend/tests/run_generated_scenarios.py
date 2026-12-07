@@ -24,6 +24,11 @@ def main() -> None:
         help="URL de base de l'API à tester.",
     )
     parser.add_argument("--timeout", type=int, default=15)
+    parser.add_argument(
+        "--allow-destructive",
+        action="store_true",
+        help="Autorise explicitement les requêtes POST, PUT, PATCH et DELETE.",
+    )
     args = parser.parse_args()
 
     scenarios = load_scenarios(args.file)
@@ -46,6 +51,7 @@ def main() -> None:
         scenarios=scenarios,
         timeout=args.timeout,
         progress_callback=show_progress,
+        allow_destructive=args.allow_destructive,
     )
 
     print("\nRésumé :")

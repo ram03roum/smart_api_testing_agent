@@ -16,9 +16,11 @@ def test_health_check() -> None:
     assert response.json()["status"] == "ok"
 
 
-def test_generation_returns_python_cases_when_groq_is_rate_limited(monkeypatch):
+def test_generation_returns_python_cases_when_groq_is_rate_limited(
+    monkeypatch, tmp_path
+):
     specification = Path("examples/swagger.json").read_bytes()
-    monkeypatch.setattr(main.tempfile, "tempdir", str(Path("generated").resolve()))
+    monkeypatch.setattr(main.tempfile, "tempdir", str(tmp_path))
     monkeypatch.setattr(main, "save_scenarios", lambda scenarios: None)
 
     def rate_limited(operation, **kwargs):

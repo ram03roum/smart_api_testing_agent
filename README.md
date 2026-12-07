@@ -61,6 +61,17 @@ uvicorn backend.app.main:app --reload
 
 Puis ouvre `http://127.0.0.1:8000/docs`.
 
+`POST /api/execute-tests` n'appelle que les URL listées dans `ALLOWED_BASE_URLS`
+(voir `.env.example`). Les méthodes POST, PUT, PATCH et DELETE sont ignorées sauf
+si la requête contient `"allow_destructive": true`.
+
+Dans le tableau de bord, coche « Autoriser POST, PUT, PATCH et DELETE » seulement
+si l'API cible est un environnement de test prévu à cet effet. Pour les routes
+qui utilisent des identifiants de ressources existantes, indique les valeurs
+connues dans le champ fixtures, au format JSON, par exemple `{"petId": 1}`.
+Ces fixtures remplacent la valeur générée pour le paramètre de chemin concerné
+et évitent d'ignorer ces scénarios faute d'identifiant réel.
+
 ## 6. Schemathesis
 
 [Schemathesis](https://schemathesis.readthedocs.io/) génère des requêtes à partir du contrat OpenAPI et vérifie les réponses (pas d'erreur 5xx, code et contenu conformes au schéma).
@@ -94,6 +105,12 @@ Avant tout push, exécute au minimum :
 
 ```powershell
 python -m pytest -q
+```
+
+Les tests qui appellent une API externe sont ignorés par défaut. Pour les lancer :
+
+```powershell
+python -m pytest -m network
 ```
 
 Ne lance ces commandes que sur une API locale, de démonstration ou explicitement autorisée. Ne lance pas Schemathesis contre la production, sans données de test dédiées ni autorisation explicite.

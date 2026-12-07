@@ -1,0 +1,14 @@
+{
+  "total": 1,
+  "scenarios": [
+    {
+      "id": "TC-1-01",
+      "method": "GET",
+      "path": "/items",
+      "scenario": "valid_request",
+      "expected_status_candidates": [
+        "200"
+      ]
+    }
+  ]
+}

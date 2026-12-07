@@ -1,17 +1,19 @@
 
 from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi.responses import FileResponse
 import asyncio
 import json
 import re
 import time
 import tempfile
+from typing import Any
 from backend.app.generator.scenario_validator import (
     validate_scenarios,
     validate_python_scenarios,
 )
-from urllib.parse import urlsplit
-from urllib.parse import urlparse
 from pathlib import Path
+
+from backend.app.security import is_allowed_base_url
 
 from backend.app.parser.openapi_parser import (
     load_specification,
@@ -23,6 +25,7 @@ from backend.app.generator.scenario_generator import (
     normalize_scenarios,
     expected_status_candidates_for_scenario,
     llm_test_objectives,
+    path_parameters_requiring_fixture,
 )
 
 
@@ -34,13 +37,29 @@ from backend.app.executor.api_executor import (
     execute_scenarios_from_file,
     save_scenarios,
 )
-from pydantic import BaseModel, HttpUrl
+from pydantic import BaseModel, Field, HttpUrl, StrictBool
 
 app = FastAPI(
     title="Smart API Testing Agent",
     description="Plateforme intelligente de génération et d'exécution de tests API.",
     version="0.1.0",
 )
+
+INTERFACE_FILE = Path(__file__).resolve().parents[2] / "frontend" / "index.html"
+LATEST_EXECUTION_FILE = (
+    Path(__file__).resolve().parents[2]
+    / "generated"
+    / "latest-execution-report.json"
+)
+
+
+@app.get("/", include_in_schema=False)
+def app_interface():
+    """Serve the project dashboard; API documentation remains at /docs."""
+
+    if not INTERFACE_FILE.is_file():
+        raise HTTPException(status_code=404, detail="Interface HTML introuvable.")
+    return FileResponse(INTERFACE_FILE, media_type="text/html")
 
 
 def _retry_after_seconds(error: Exception) -> float | None:
@@ -60,12 +79,14 @@ async def _generate_scenarios_with_retry(
     operation: dict,
     coverage_plan: list[dict[str, str]],
     python_scenarios: list[dict],
+    repair_feedback: list[dict[str, Any]] | None = None,
 ) -> list[dict]:
     try:
         return generate_scenarios_with_llm(
             operation,
             coverage_plan=coverage_plan,
             python_scenarios=python_scenarios,
+            repair_feedback=repair_feedback,
         )
     except Exception as error:
         if getattr(error, "status_code", None) != 429:
@@ -78,11 +99,53 @@ async def _generate_scenarios_with_retry(
             operation,
             coverage_plan=coverage_plan,
             python_scenarios=python_scenarios,
+            repair_feedback=repair_feedback,
         )
+
+
+def _prepare_llm_scenarios(
+    scenarios: list[dict[str, Any]], operation: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """Attach contract-derived operation data and statuses to LLM output."""
+
+    prepared_scenarios = []
+    for scenario in scenarios:
+        if not isinstance(scenario, dict):
+            prepared_scenarios.append(scenario)
+            continue
+        scenario_type = scenario.get("type")
+        violations = scenario.get("expected_violations")
+        if isinstance(violations, list) and violations:
+            scenario_type = "negative"
+        elif scenario_type not in {"positive", "negative"}:
+            scenario_type = "positive"
+
+        prepared = {
+            **scenario,
+            "method": operation["method"],
+            "path": operation["path"],
+            "type": scenario_type,
+            "expected_status_candidates": expected_status_candidates_for_scenario(
+                {**scenario, "type": scenario_type}, operation
+            ),
+        }
+        prepared.pop("requires_fixture", None)
+        if scenario_type == "positive":
+            required_fixtures = path_parameters_requiring_fixture(
+                operation, prepared.get("path_params")
+            )
+            if required_fixtures:
+                prepared["requires_fixture"] = required_fixtures
+        prepared_scenarios.append(prepared)
+    return prepared_scenarios
 
 
 class ExecuteTestsRequest(BaseModel):
     base_url: HttpUrl
+    # POST, PUT, PATCH et DELETE ne partent que sur demande explicite.
+    allow_destructive: StrictBool = False
+    # Valeurs de ressources connues, indexées par nom de paramètre de chemin.
+    path_param_fixtures: dict[str, Any] = Field(default_factory=dict)
 
 
 @app.get("/health", tags=["Health"])
@@ -93,60 +156,56 @@ def health_check() -> dict:
     }
 
 
-# @app.post(
-#     "/api/execute-tests",
-#     tags=["Test Execution"],
-#     responses={400: {"description": "Requête invalide"}, 404: {"description": "Scénarios introuvables"}},
-# )
-# def execute_generated_tests(request: ExecuteTestsRequest):
-#     try:
-#         return execute_scenarios_from_file(str(request.base_url))
-#     except FileNotFoundError as error:
-#         raise HTTPException(status_code=404, detail=str(error)) from error
-#     except ValueError as error:
-#         raise HTTPException(status_code=400, detail=str(error)) from error
-
 @app.post(
     "/api/execute-tests",
     tags=["Test Execution"],
     responses={
         400: {"description": "Requête invalide"},
+        403: {"description": "URL non autorisée"},
         404: {"description": "Scénarios introuvables"},
     },
 )
 def execute_generated_tests(request: ExecuteTestsRequest):
-
-    # parsed_url = urlsplit(str(request.base_url))
-
-    # # Autoriser uniquement notre API locale
-    # if (
-    #     parsed_url.scheme != "http"
-    #     or parsed_url.hostname not in {"127.0.0.1", "localhost"}
-    #     or parsed_url.port != 8000
-    #     or parsed_url.path not in {"", "/"}
-    #     or parsed_url.query
-    #     or parsed_url.fragment
-    # ):
-    #     raise HTTPException(
-    #         status_code=400,
-    #         detail="Seule l'API locale sur le port 8000 est autorisée."
-    #     )
-    parsed_url = urlparse(str(request.base_url))
-
-    if parsed_url.scheme not in {"http", "https"}:
-        raise HTTPException(
-        status_code=400,
-        detail="Seules les URL HTTP et HTTPS sont autorisées."
-    )
+    base_url = str(request.base_url)
 
     try:
-        return execute_scenarios_from_file(str(request.base_url))
+        if not is_allowed_base_url(base_url):
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    "URL non autorisée. Ajoute-la à ALLOWED_BASE_URLS "
+                    "dans le fichier .env."
+                ),
+            )
+        report = execute_scenarios_from_file(
+            base_url,
+            allow_destructive=request.allow_destructive,
+            path_param_fixtures=request.path_param_fixtures,
+        )
+        LATEST_EXECUTION_FILE.parent.mkdir(parents=True, exist_ok=True)
+        LATEST_EXECUTION_FILE.write_text(
+            json.dumps(report, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        return report
 
     except FileNotFoundError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
 
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@app.get("/api/latest-execution-report", tags=["Test Execution"])
+def get_latest_execution_report():
+    if not LATEST_EXECUTION_FILE.is_file():
+        raise HTTPException(status_code=404, detail="Aucun rapport disponible.")
+    try:
+        return json.loads(LATEST_EXECUTION_FILE.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise HTTPException(
+            status_code=500, detail="Le dernier rapport d'exécution est invalide."
+        ) from error
         
 @app.post(
     "/api/analyze",
@@ -268,6 +327,7 @@ async def generate_api_tests(file: UploadFile = File(...)):
             llm_operations_processed = 0
             llm_scenarios_generated = 0
             llm_objectives_requested = 0
+            llm_repaired_accepted = 0
 
             for operation in operations:
                 operation_python_scenarios = [
@@ -328,25 +388,42 @@ async def generate_api_tests(file: UploadFile = File(...)):
                     continue
 
                 llm_scenarios_generated += len(generated)
+                generated = _prepare_llm_scenarios(generated, operation)
+                accepted, rejected = validate_scenarios(generated, operation)
 
-                # Les statuts fournis par le modèle sont ignorés. Seuls les
-                # codes documentés par OpenAPI peuvent devenir des attentes.
-                generated = [
-                    ({
-                        **scenario,
-                        "method": operation["method"],
-                        "path": operation["path"],
-                        "expected_status_candidates": expected_status_candidates_for_scenario(
-                            scenario, operation
-                        ),
-                    } if isinstance(scenario, dict) else scenario)
-                    for scenario in generated
-                ]
-
-                accepted, rejected = validate_scenarios(
-                    generated,
-                    operation,
-                )
+                if rejected:
+                    repair_feedback = [
+                        {
+                            "scenario": item.get("scenario"),
+                            "errors": item.get("reason", []),
+                        }
+                        for item in rejected[:10]
+                    ]
+                    try:
+                        repaired = await _generate_scenarios_with_retry(
+                            operation,
+                            coverage_plan,
+                            operation_python_scenarios + accepted,
+                            repair_feedback=repair_feedback,
+                        )
+                        llm_scenarios_generated += len(repaired)
+                        repaired = _prepare_llm_scenarios(repaired, operation)
+                        accepted_repaired, rejected = validate_scenarios(
+                            repaired, operation
+                        )
+                        accepted.extend(accepted_repaired)
+                        llm_repaired_accepted += len(accepted_repaired)
+                    except Exception as error:
+                        llm_errors.append({
+                            "method": operation["method"],
+                            "path": operation["path"],
+                            "category": "VALIDATION_REPAIR_UNAVAILABLE",
+                            "message": (
+                                "La correction LLM après validation a échoué; "
+                                "les scénarios initiaux valides sont conservés."
+                            ),
+                            "detail": str(error),
+                        })
 
                 accepted_llm.extend(accepted)
                 rejected_llm.extend(rejected)
@@ -375,6 +452,7 @@ async def generate_api_tests(file: UploadFile = File(...)):
 
                     "llm_generated": llm_scenarios_generated,
                     "llm_accepted": len(accepted_llm),
+                    "llm_repaired_accepted": llm_repaired_accepted,
                     "llm_rejected": len(rejected_llm),
                     "llm_operations_processed": llm_operations_processed,
                     "llm_objectives_requested": llm_objectives_requested,

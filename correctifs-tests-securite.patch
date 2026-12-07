@@ -1,0 +1,680 @@
+diff --git a/.env.example b/.env.example
+index 326ad0a..d940a6e 100644
+--- a/.env.example
++++ b/.env.example
+@@ -1,3 +1,5 @@
+ # Configuration locale (ne jamais committer de vrais secrets)
+ APP_ENV=development
+ API_BASE_URL=http://127.0.0.1:8000
++# URL que /api/execute-tests peut appeler (séparées par des virgules, correspondance exacte)
++ALLOWED_BASE_URLS=http://127.0.0.1:8000,http://localhost:8000,https://petstore3.swagger.io/api/v3
+diff --git a/README.md b/README.md
+index 425924b..309ebb8 100644
+--- a/README.md
++++ b/README.md
+@@ -61,6 +61,10 @@ uvicorn backend.app.main:app --reload
+ 
+ Puis ouvre `http://127.0.0.1:8000/docs`.
+ 
++`POST /api/execute-tests` n'appelle que les URL listées dans `ALLOWED_BASE_URLS`
++(voir `.env.example`). Les méthodes POST, PUT, PATCH et DELETE sont ignorées sauf
++si la requête contient `"allow_destructive": true`.
++
+ ## 6. Schemathesis
+ 
+ [Schemathesis](https://schemathesis.readthedocs.io/) génère des requêtes à partir du contrat OpenAPI et vérifie les réponses (pas d'erreur 5xx, code et contenu conformes au schéma).
+@@ -96,6 +100,12 @@ Avant tout push, exécute au minimum :
+ python -m pytest -q
+ ```
+ 
++Les tests qui appellent une API externe sont ignorés par défaut. Pour les lancer :
++
++```powershell
++python -m pytest -m network
++```
++
+ Ne lance ces commandes que sur une API locale, de démonstration ou explicitement autorisée. Ne lance pas Schemathesis contre la production, sans données de test dédiées ni autorisation explicite.
+ 
+ ## 7. Feuille de route
+diff --git a/backend/app/executor/README.md b/backend/app/executor/README.md
+index 6297120..30ffca2 100644
+--- a/backend/app/executor/README.md
++++ b/backend/app/executor/README.md
+@@ -6,10 +6,17 @@ et `path`. Fournis l'URL de base de l'API à tester dans le corps JSON :
+ 
+ ```json
+ {
+-  "base_url": "https://petstore3.swagger.io/api/v3"
++  "base_url": "https://petstore3.swagger.io/api/v3",
++  "allow_destructive": false
+ }
+ ```
+ 
++L'URL doit figurer dans `ALLOWED_BASE_URLS` (voir `.env.example`), sinon la
++réponse est `403`. Avec `allow_destructive` à `false` (valeur par défaut), les
++scénarios POST, PUT, PATCH et DELETE sont marqués `SKIPPED`. Les redirections ne
++sont pas suivies. L'appel direct depuis Python (ci-dessous) ne vérifie pas la
++liste d'URL et exécute toutes les méthodes par défaut.
++
+ Le générateur écrit `expected_status_candidates`, `headers` et `json_body` pour
+ les scénarios Python comme LLM. L'exécuteur accepte aussi `expected_status` et
+ `expected_statuses` pour les anciens fichiers. Un scénario sans `method` ou
+diff --git a/backend/app/executor/api_executor.py b/backend/app/executor/api_executor.py
+index 19c663c..9ff16e2 100644
+--- a/backend/app/executor/api_executor.py
++++ b/backend/app/executor/api_executor.py
+@@ -284,6 +284,9 @@ from backend.app.config import PROJECT_ROOT
+ GENERATED_DIR = PROJECT_ROOT / "generated"
+ DEFAULT_SCENARIOS_FILE = GENERATED_DIR / "scenarios.json"
+ 
++# Méthodes qui ne modifient pas les données de l'API testée
++SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
++
+ 
+ def save_scenarios(
+     scenarios: list[dict[str, Any]],
+@@ -339,6 +342,8 @@ def execute_request(
+             headers=headers,
+             json=json_body,
+             timeout=timeout,
++            # Une redirection pourrait mener hors des URL autorisées.
++            allow_redirects=False,
+         )
+ 
+         elapsed_time = (time.perf_counter() - start_time) * 1000
+@@ -408,6 +413,7 @@ def _execute_scenarios(
+     timeout: int = 15,
+     progress_callback=None,
+     session: requests.Session | None = None,
++    allow_destructive: bool = True,
+ ) -> dict[str, Any]:
+     """Exécute une liste de scénarios et classe les résultats."""
+ 
+@@ -492,6 +498,27 @@ def _execute_scenarios(
+ 
+             continue
+ 
++        skip_reason = None
++        if (
++            method.upper() == "POST"
++            and path.split("?")[0].rstrip("/").endswith("/api/execute-tests")
++        ):
++            skip_reason = "L'exécution récursive de /api/execute-tests est interdite."
++        elif not allow_destructive and method.upper() not in SAFE_METHODS:
++            skip_reason = (
++                f"Méthode {method.upper()} non exécutée : "
++                "envoie allow_destructive=true pour l'autoriser."
++            )
++
++        if skip_reason:
++            result.update(status="SKIPPED", reason=skip_reason)
++            results.append(result)
++
++            if progress_callback is not None:
++                progress_callback(index, len(scenarios), result)
++
++            continue
++
+         path_params = scenario.get("path_params") or {}
+         query_params = scenario.get("query_params") or {}
+         headers = scenario.get("headers") or {}
+@@ -626,6 +653,7 @@ def execute_scenarios(
+     scenarios: list[dict[str, Any]],
+     timeout: int = 15,
+     progress_callback=None,
++    allow_destructive: bool = True,
+ ) -> dict[str, Any]:
+     """Exécute séquentiellement une campagne avec une session réutilisée."""
+ 
+@@ -636,12 +664,14 @@ def execute_scenarios(
+             timeout=timeout,
+             progress_callback=progress_callback,
+             session=session,
++            allow_destructive=allow_destructive,
+         )
+ 
+ def execute_scenarios_from_file(
+     base_url: str,
+     file_path: str | Path = DEFAULT_SCENARIOS_FILE,
+     timeout: int = 15,
++    allow_destructive: bool = True,
+ ) -> dict[str, Any]:
+     """Charge puis exécute les derniers scénarios enregistrés."""
+ 
+@@ -651,4 +681,5 @@ def execute_scenarios_from_file(
+         base_url=base_url,
+         scenarios=scenarios,
+         timeout=timeout,
++        allow_destructive=allow_destructive,
+     )
+diff --git a/backend/app/main.py b/backend/app/main.py
+index 3c5218c..247656e 100644
+--- a/backend/app/main.py
++++ b/backend/app/main.py
+@@ -9,10 +9,10 @@ from backend.app.generator.scenario_validator import (
+     validate_scenarios,
+     validate_python_scenarios,
+ )
+-from urllib.parse import urlsplit
+-from urllib.parse import urlparse
+ from pathlib import Path
+ 
++from backend.app.security import is_allowed_base_url
++
+ from backend.app.parser.openapi_parser import (
+     load_specification,
+     extract_operations,
+@@ -34,7 +34,7 @@ from backend.app.executor.api_executor import (
+     execute_scenarios_from_file,
+     save_scenarios,
+ )
+-from pydantic import BaseModel, HttpUrl
++from pydantic import BaseModel, HttpUrl, StrictBool
+ 
+ app = FastAPI(
+     title="Smart API Testing Agent",
+@@ -83,6 +83,8 @@ async def _generate_scenarios_with_retry(
+ 
+ class ExecuteTestsRequest(BaseModel):
+     base_url: HttpUrl
++    # POST, PUT, PATCH et DELETE ne partent que sur demande explicite.
++    allow_destructive: StrictBool = False
+ 
+ 
+ @app.get("/health", tags=["Health"])
+@@ -93,54 +95,31 @@ def health_check() -> dict:
+     }
+ 
+ 
+-# @app.post(
+-#     "/api/execute-tests",
+-#     tags=["Test Execution"],
+-#     responses={400: {"description": "Requête invalide"}, 404: {"description": "Scénarios introuvables"}},
+-# )
+-# def execute_generated_tests(request: ExecuteTestsRequest):
+-#     try:
+-#         return execute_scenarios_from_file(str(request.base_url))
+-#     except FileNotFoundError as error:
+-#         raise HTTPException(status_code=404, detail=str(error)) from error
+-#     except ValueError as error:
+-#         raise HTTPException(status_code=400, detail=str(error)) from error
+-
+ @app.post(
+     "/api/execute-tests",
+     tags=["Test Execution"],
+     responses={
+         400: {"description": "Requête invalide"},
++        403: {"description": "URL non autorisée"},
+         404: {"description": "Scénarios introuvables"},
+     },
+ )
+ def execute_generated_tests(request: ExecuteTestsRequest):
+-
+-    # parsed_url = urlsplit(str(request.base_url))
+-
+-    # # Autoriser uniquement notre API locale
+-    # if (
+-    #     parsed_url.scheme != "http"
+-    #     or parsed_url.hostname not in {"127.0.0.1", "localhost"}
+-    #     or parsed_url.port != 8000
+-    #     or parsed_url.path not in {"", "/"}
+-    #     or parsed_url.query
+-    #     or parsed_url.fragment
+-    # ):
+-    #     raise HTTPException(
+-    #         status_code=400,
+-    #         detail="Seule l'API locale sur le port 8000 est autorisée."
+-    #     )
+-    parsed_url = urlparse(str(request.base_url))
+-
+-    if parsed_url.scheme not in {"http", "https"}:
+-        raise HTTPException(
+-        status_code=400,
+-        detail="Seules les URL HTTP et HTTPS sont autorisées."
+-    )
++    base_url = str(request.base_url)
+ 
+     try:
+-        return execute_scenarios_from_file(str(request.base_url))
++        if not is_allowed_base_url(base_url):
++            raise HTTPException(
++                status_code=403,
++                detail=(
++                    "URL non autorisée. Ajoute-la à ALLOWED_BASE_URLS "
++                    "dans le fichier .env."
++                ),
++            )
++        return execute_scenarios_from_file(
++            base_url,
++            allow_destructive=request.allow_destructive,
++        )
+ 
+     except FileNotFoundError as error:
+         raise HTTPException(status_code=404, detail=str(error)) from error
+diff --git a/backend/app/parser/openapi_parser.py b/backend/app/parser/openapi_parser.py
+index 00c112a..9b1aae9 100644
+--- a/backend/app/parser/openapi_parser.py
++++ b/backend/app/parser/openapi_parser.py
+@@ -9,6 +9,35 @@ import yaml
+ from openapi_spec_validator import validate
+ 
+ 
++_REFERENCE_KEYS = ("$ref", "$dynamicRef", "$recursiveRef")
++
++
++def reject_external_refs(document: Any) -> None:
++    """Refuse les références vers une URL ou un fichier.
++
++    Le validateur OpenAPI les suivrait : un fichier envoyé au serveur pourrait
++    alors lui faire appeler une adresse interne ou lire un fichier local.
++    """
++
++    pending, seen = [document], set()
++
++    while pending:
++        node = pending.pop()
++        # Les alias YAML peuvent créer des cycles.
++        if id(node) in seen:
++            continue
++        seen.add(id(node))
++
++        if isinstance(node, dict):
++            for key in _REFERENCE_KEYS:
++                ref = node.get(key)
++                if isinstance(ref, str) and not ref.startswith("#"):
++                    raise ValueError(f"Référence externe non autorisée : {ref}")
++            pending.extend(node.values())
++        elif isinstance(node, list):
++            pending.extend(node)
++
++
+ def load_specification(file_path: str | Path) -> dict[str, Any]:
+     path = Path(file_path)
+     if not path.is_file():
+@@ -25,6 +54,7 @@ def load_specification(file_path: str | Path) -> dict[str, Any]:
+     if not isinstance(data, dict):
+         raise ValueError("La spécification doit contenir un objet JSON/YAML.")
+ 
++    reject_external_refs(data)
+     validate(data)
+     return data
+ 
+diff --git a/backend/app/security.py b/backend/app/security.py
+new file mode 100644
+index 0000000..310beba
+--- /dev/null
++++ b/backend/app/security.py
+@@ -0,0 +1,44 @@
++"""Contrôle des URL que l'exécuteur a le droit d'appeler."""
++
++import os
++from urllib.parse import urlsplit
++
++from dotenv import load_dotenv
++
++load_dotenv()
++
++DEFAULT_ALLOWED_BASE_URLS = (
++    "http://127.0.0.1:8000",
++    "http://localhost:8000",
++    "https://petstore3.swagger.io/api/v3",
++)
++
++
++def _normalize(url: str) -> tuple[str, str, int, str] | None:
++    parts = urlsplit(url.strip())
++
++    if parts.scheme not in {"http", "https"} or not parts.hostname:
++        return None
++    if parts.username is not None or parts.password is not None:
++        return None
++    if parts.query or parts.fragment:
++        return None
++
++    port = parts.port or (443 if parts.scheme == "https" else 80)
++    return parts.scheme, parts.hostname, port, parts.path.rstrip("/")
++
++
++def is_allowed_base_url(url: str) -> bool:
++    """Compare l'URL à ALLOWED_BASE_URLS (liste séparée par des virgules).
++
++    La correspondance est exacte : schéma, hôte, port et chemin.
++    Une variable définie mais vide n'autorise aucune URL.
++    """
++
++    configured = os.getenv("ALLOWED_BASE_URLS")
++    allowed = (
++        DEFAULT_ALLOWED_BASE_URLS if configured is None
++        else configured.split(",")
++    )
++    target = _normalize(url)
++    return target is not None and target in {_normalize(item) for item in allowed}
+diff --git a/backend/tests/conftest.py b/backend/tests/conftest.py
+new file mode 100644
+index 0000000..93197df
+--- /dev/null
++++ b/backend/tests/conftest.py
+@@ -0,0 +1,20 @@
++import pytest
++
++from backend.app import main
++
++
++@pytest.fixture(autouse=True, scope="session")
++def environnement_isole(tmp_path_factory):
++    """Empêche les tests d'appeler Groq ou d'écraser generated/scenarios.json."""
++
++    fichier = tmp_path_factory.mktemp("generated") / "scenarios.json"
++    enregistrer = main.save_scenarios
++
++    with pytest.MonkeyPatch.context() as patch:
++        patch.delenv("GROQ_API_KEY", raising=False)
++        patch.setattr(
++            main,
++            "save_scenarios",
++            lambda scenarios: enregistrer(scenarios, fichier),
++        )
++        yield
+diff --git a/backend/tests/test_api_executor.py b/backend/tests/test_api_executor.py
+index 7eca1b2..dcc4f5d 100644
+--- a/backend/tests/test_api_executor.py
++++ b/backend/tests/test_api_executor.py
+@@ -6,26 +6,42 @@ import pytest
+ from backend.app.executor import api_executor
+ 
+ 
+-def test_loads_default_generated_scenario_file():
+-    scenarios = api_executor.load_scenarios()
++@pytest.fixture
++def scenarios_file(tmp_path):
++    return api_executor.save_scenarios(
++        [
++            {
++                "id": "TC-1-01",
++                "method": "GET",
++                "path": "/items",
++                "scenario": "valid_request",
++                "expected_status_candidates": ["200"],
++            }
++        ],
++        tmp_path / "scenarios.json",
++    )
+ 
+-    assert len(scenarios) > 0
+-    assert "expected_status_candidates" in scenarios[0]
+-    assert all("expected_status" not in scenario for scenario in scenarios)
+-    assert all(scenario.get("id") for scenario in scenarios)
+ 
++def test_saved_scenarios_can_be_loaded(scenarios_file):
++    scenarios = api_executor.load_scenarios(scenarios_file)
+ 
+-def test_current_file_is_used_without_upload_or_network(monkeypatch):
++    assert [scenario["id"] for scenario in scenarios] == ["TC-1-01"]
++
++
++def test_saved_file_is_executed_without_network(monkeypatch, scenarios_file):
+     monkeypatch.setattr(
+         api_executor,
+         "execute_request",
+         lambda **kwargs: {"status_code": 200},
+     )
+ 
+-    result = api_executor.execute_scenarios_from_file("https://example.test")
+-    scenarios = api_executor.load_scenarios()
++    result = api_executor.execute_scenarios_from_file(
++        "https://example.test",
++        scenarios_file,
++    )
+ 
+-    assert result["total"] == len(scenarios)
++    assert result["total"] == 1
++    assert result["passed"] == 1
+ 
+ 
+ def test_execute_scenarios_adapts_expected_status_and_body(monkeypatch):
+diff --git a/backend/tests/test_health.py b/backend/tests/test_health.py
+index 37f2b40..ec876f3 100644
+--- a/backend/tests/test_health.py
++++ b/backend/tests/test_health.py
+@@ -16,9 +16,11 @@ def test_health_check() -> None:
+     assert response.json()["status"] == "ok"
+ 
+ 
+-def test_generation_returns_python_cases_when_groq_is_rate_limited(monkeypatch):
++def test_generation_returns_python_cases_when_groq_is_rate_limited(
++    monkeypatch, tmp_path
++):
+     specification = Path("examples/swagger.json").read_bytes()
+-    monkeypatch.setattr(main.tempfile, "tempdir", str(Path("generated").resolve()))
++    monkeypatch.setattr(main.tempfile, "tempdir", str(tmp_path))
+     monkeypatch.setattr(main, "save_scenarios", lambda scenarios: None)
+ 
+     def rate_limited(operation, **kwargs):
+diff --git a/backend/tests/test_petstore_api.py b/backend/tests/test_petstore_api.py
+index 3d11f26..594831e 100644
+--- a/backend/tests/test_petstore_api.py
++++ b/backend/tests/test_petstore_api.py
+@@ -3,6 +3,8 @@ import pytest
+ 
+ from backend.app.executor.api_executor import execute_request
+ 
++pytestmark = pytest.mark.network
++
+ BASE_URL = "https://petstore3.swagger.io/api/v3"
+ 
+ 
+diff --git a/backend/tests/test_security.py b/backend/tests/test_security.py
+new file mode 100644
+index 0000000..a5a855c
+--- /dev/null
++++ b/backend/tests/test_security.py
+@@ -0,0 +1,170 @@
++import json
++from pathlib import Path
++
++import pytest
++from fastapi.testclient import TestClient
++
++from backend.app import main
++from backend.app.executor import api_executor
++from backend.app.parser.openapi_parser import load_specification
++from backend.app.security import is_allowed_base_url
++
++client = TestClient(main.app)
++
++
++@pytest.fixture(autouse=True)
++def default_allowlist(monkeypatch):
++    monkeypatch.delenv("ALLOWED_BASE_URLS", raising=False)
++
++
++@pytest.mark.parametrize("url", [
++    "http://127.0.0.1:8000/",
++    "http://localhost:8000",
++    "https://petstore3.swagger.io/api/v3",
++    "https://PETSTORE3.swagger.io:443/api/v3/",
++])
++def test_allowed_urls(url):
++    assert is_allowed_base_url(url)
++
++
++@pytest.mark.parametrize("url", [
++    "http://169.254.169.254/",
++    "http://127.0.0.1:9000",
++    "http://petstore3.swagger.io/api/v3",
++    "https://petstore3.swagger.io.example.test/api/v3",
++    "http://user:secret@localhost:8000",
++    "https://petstore3.swagger.io/api/v3?next=1",
++])
++def test_rejected_urls(url):
++    assert not is_allowed_base_url(url)
++
++
++def test_allowlist_comes_from_the_environment(monkeypatch):
++    monkeypatch.setenv("ALLOWED_BASE_URLS", "https://staging.example.test/api")
++
++    assert is_allowed_base_url("https://staging.example.test/api/")
++    assert not is_allowed_base_url("http://127.0.0.1:8000")
++
++
++def test_endpoint_refuses_unknown_url_without_executing(monkeypatch):
++    calls = []
++    monkeypatch.setattr(
++        main, "execute_scenarios_from_file",
++        lambda *args, **kwargs: calls.append(args),
++    )
++
++    response = client.post(
++        "/api/execute-tests", json={"base_url": "http://10.0.0.5/"}
++    )
++
++    assert response.status_code == 403
++    assert calls == []
++
++
++@pytest.mark.parametrize("body, expected", [
++    ({}, False),
++    ({"allow_destructive": True}, True),
++])
++def test_endpoint_passes_destructive_choice(monkeypatch, body, expected):
++    received = {}
++    monkeypatch.setattr(
++        main, "execute_scenarios_from_file",
++        lambda base_url, **kwargs: received.update(kwargs) or {},
++    )
++
++    response = client.post(
++        "/api/execute-tests",
++        json={"base_url": "http://127.0.0.1:8000", **body},
++    )
++
++    assert response.status_code == 200
++    assert received["allow_destructive"] is expected
++
++
++def _scenario(method, path="/items"):
++    return {"method": method, "path": path, "expected_status_candidates": ["200"]}
++
++
++def test_write_methods_are_skipped_when_not_allowed(monkeypatch):
++    sent = []
++    monkeypatch.setattr(
++        api_executor, "execute_request",
++        lambda **kwargs: sent.append(kwargs["method"]) or {"status_code": 200},
++    )
++
++    report = api_executor.execute_scenarios(
++        "https://example.test",
++        [_scenario(method) for method in ("GET", "POST", "PUT", "PATCH", "DELETE")],
++        allow_destructive=False,
++    )
++
++    assert sent == ["GET"]
++    assert report["skipped"] == 4
++
++
++def test_recursive_execution_is_always_skipped(monkeypatch):
++    sent = []
++    monkeypatch.setattr(
++        api_executor, "execute_request", lambda **kwargs: sent.append(kwargs)
++    )
++
++    report = api_executor.execute_scenarios(
++        "https://example.test",
++        [_scenario("POST", "/api/execute-tests/")],
++        allow_destructive=True,
++    )
++
++    assert sent == []
++    assert report["skipped"] == 1
++
++
++def test_redirects_are_not_followed():
++    received = {}
++
++    class Response:
++        url = "https://example.test/items"
++        status_code = 302
++        headers = {}
++        text = ""
++
++        def json(self):
++            raise ValueError
++
++    class Session:
++        def request(self, **kwargs):
++            received.update(kwargs)
++            return Response()
++
++    result = api_executor.execute_request(
++        "https://example.test", "GET", "/items", session=Session()
++    )
++
++    assert received["allow_redirects"] is False
++    assert result["status_code"] == 302
++
++
++@pytest.mark.parametrize("reference", [
++    "http://127.0.0.1:1/internal.json",
++    "file:///etc/hostname",
++    "autre-fichier.json#/Schema",
++])
++def test_external_references_are_rejected(tmp_path, reference):
++    specification = {
++        "openapi": "3.0.3",
++        "info": {"title": "t", "version": "1"},
++        "paths": {"/items": {"get": {
++            "parameters": [
++                {"name": "q", "in": "query", "schema": {"$ref": reference}}
++            ],
++            "responses": {"200": {"description": "ok"}},
++        }}},
++    }
++    path = Path(tmp_path / "spec.json")
++    path.write_text(json.dumps(specification), encoding="utf-8")
++
++    with pytest.raises(ValueError, match="Référence externe"):
++        load_specification(path)
++
++
++def test_internal_references_are_still_accepted():
++    assert load_specification("examples/swagger.json")["paths"]
+diff --git a/pytest.ini b/pytest.ini
+new file mode 100644
+index 0000000..534702c
+--- /dev/null
++++ b/pytest.ini
+@@ -0,0 +1,5 @@
++[pytest]
++testpaths = backend/tests
++markers =
++    network: test qui appelle une API externe (ignoré par défaut)
++addopts = -m "not network"
+diff --git a/requirements.txt b/requirements.txt
+index a9d3f4f..b2238c0 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1,11 +1,13 @@
+-fastapi
+-uvicorn[standard]
+-pydantic
+-pyyaml
+-requests
+-groq
+-python-dotenv
+-pytest
+-openapi-spec-validator
+-jsonschema
++fastapi==0.165.2
++uvicorn[standard]==0.55.0
++pydantic==2.14.4
++python-multipart==0.0.34
++PyYAML==6.0.4
++requests==2.34.2
++httpx==0.29.0
++groq==1.7.0
++python-dotenv==1.2.4
++pytest==9.2.0
++openapi-spec-validator==0.9.0
++jsonschema==4.26.0
+ schemathesis==4.34.4

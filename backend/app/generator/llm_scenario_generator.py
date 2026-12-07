@@ -32,6 +32,7 @@ def generate_scenarios_with_llm(
     *,
     coverage_plan: list[dict[str, str]] | None = None,
     python_scenarios: list[dict[str, Any]] | None = None,
+    repair_feedback: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """Génère des cas complémentaires selon les lacunes détectées."""
 
@@ -55,14 +56,38 @@ def generate_scenarios_with_llm(
         for scenario in (python_scenarios or [])
         if isinstance(scenario, dict)
     })
+    valid_baseline = next((
+        {
+            key: scenario[key]
+            for key in ("path_params", "query_params", "headers", "json_body")
+            if key in scenario
+        }
+        for scenario in (python_scenarios or [])
+        if isinstance(scenario, dict)
+        and scenario.get("type") != "negative"
+        and scenario.get("scenario") in {"valid", "valid_request"}
+    ), {})
     prompt = f"""Génère des cas complémentaires pour l'opération OpenAPI suivante.
 Traite chaque objectif applicable du plan, sans inventer de règles métier ni
 répéter les cas Python déjà couverts. N'impose pas de variantes artificielles.
+Chaque objet doit inclure type (positive ou negative), scenario, description,
+path_params, query_params et headers. Pour un cas positif, réutilise les valeurs
+de base ci-dessous pour tous les champs non ciblés; ne retire ni ne modifie un
+champ requis sans le déclarer comme violation intentionnelle.
 Un cas négatif ne doit contenir qu'une violation intentionnelle et la déclarer
 dans expected_violations sous forme {{"kind":"...","field":"..."}}.
 Pour une violation de paramètre, field est le nom du paramètre et ajoute
 {{"location":"path|query|header"}}. Les objectifs de limite sont positifs si la
 valeur respecte la borne; sinon ils sont négatifs avec une violation déclarée.
+Les objectifs lower_boundary, upper_boundary, minLength_boundary, maxLength_boundary,
+minItems_boundary et maxItems_boundary demandent la valeur de frontière conforme
+au schéma, donc un scénario positif. parameter_combination et optional_property_absent
+sont aussi positifs si toutes les contraintes restent respectées. Pour les objectifs
+invalid_* et missing_required, crée un scénario négatif avec exactement la violation
+correspondante. Pour nullable_value, utilise null uniquement si nullable est vrai.
+Si des erreurs de validation sont fournies, corrige uniquement ces scénarios
+en suivant les erreurs et conserve leurs objectifs; ne reproduis pas les cas
+déjà valides.
 Utilise comme kind uniquement: missing_required, invalid_type, invalid_enum,
 invalid_format, invalid_pattern, invalid_numeric_constraint,
 invalid_string_constraint, invalid_array_constraint ou
@@ -74,7 +99,9 @@ path_params, query_params, headers, json_body, expected_violations,
 expected_status.
 
 Cas déjà couverts par Python: {json.dumps(covered, separators=(',', ':'))}
+Valeurs de base valides produites par Python: {json.dumps(valid_baseline, ensure_ascii=False, separators=(',', ':'))}
 Objectifs complémentaires à explorer: {json.dumps(coverage_plan, separators=(',', ':'))}
+Erreurs de validation des scénarios à corriger (si présentes): {json.dumps(_compact(repair_feedback or []), ensure_ascii=False, separators=(',', ':'))}
 Contrat OpenAPI: {operation_json}
 """
 
@@ -83,6 +110,7 @@ Contrat OpenAPI: {operation_json}
     client = Groq(api_key=api_key, timeout=30.0, max_retries=0)
     response = client.chat.completions.create(
         model=MODEL,
+        reasoning_effort="low",
         messages=[
             {
                 "role": "system",

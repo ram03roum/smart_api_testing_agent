@@ -181,6 +181,39 @@ def get_valid_parameters(
     return path_params, query_params
 
 
+def path_parameters_requiring_fixture(
+    operation: dict[str, Any],
+    path_params: dict[str, Any] | None,
+) -> list[str]:
+    """Find generated path values that are syntactically valid but not known
+    to identify an existing resource.
+
+    A schema-derived integer such as ``10`` is not evidence that a pet or order
+    with that identifier exists. Explicit examples/defaults/enums are treated
+    as fixtures supplied by the API contract.
+    """
+
+    path_params = path_params or {}
+    missing_fixtures = []
+    for parameter in operation.get("parameters", []):
+        if not isinstance(parameter, dict) or parameter.get("in") != "path":
+            continue
+        name = parameter.get("name")
+        if not isinstance(name, str) or name not in path_params:
+            continue
+        schema = parameter.get("schema", {})
+        has_documented_value = (
+            parameter.get("example") is not None
+            or bool(parameter.get("examples"))
+            or schema.get("example") is not None
+            or schema.get("default") is not None
+            or bool(schema.get("enum"))
+        )
+        if not has_documented_value:
+            missing_fixtures.append(name)
+    return missing_fixtures
+
+
 def generate_scenarios(
     operations: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
@@ -243,6 +276,11 @@ def generate_scenarios(
             "headers": headers.copy(),
             "expected_status_candidates": success_codes,
         }
+        required_fixtures = path_parameters_requiring_fixture(
+            operation, base_path_params
+        )
+        if required_fixtures:
+            valid_scenario["requires_fixture"] = required_fixtures
 
         if json_body is not None:
             valid_scenario["json_body"] = json_body
@@ -293,7 +331,7 @@ def generate_scenarios(
                 else:
                     expected_codes = client_error_codes
 
-                scenarios.append({
+                parameter_scenario = {
                     "id": f"TC-{index}-{scenario_number:02d}",
                     "method": method,
                     "path": path,
@@ -313,7 +351,14 @@ def generate_scenarios(
                         if json_body is not None
                         else {}
                     ),
-                })
+                }
+                if scenario_type == "valid" and location == "path":
+                    required_fixtures = path_parameters_requiring_fixture(
+                        operation, path_params
+                    )
+                    if required_fixtures:
+                        parameter_scenario["requires_fixture"] = required_fixtures
+                scenarios.append(parameter_scenario)
 
                 scenario_number += 1
 

@@ -9,6 +9,35 @@ import yaml
 from openapi_spec_validator import validate
 
 
+_REFERENCE_KEYS = ("$ref", "$dynamicRef", "$recursiveRef")
+
+
+def reject_external_refs(document: Any) -> None:
+    """Refuse les références vers une URL ou un fichier.
+
+    Le validateur OpenAPI les suivrait : un fichier envoyé au serveur pourrait
+    alors lui faire appeler une adresse interne ou lire un fichier local.
+    """
+
+    pending, seen = [document], set()
+
+    while pending:
+        node = pending.pop()
+        # Les alias YAML peuvent créer des cycles.
+        if id(node) in seen:
+            continue
+        seen.add(id(node))
+
+        if isinstance(node, dict):
+            for key in _REFERENCE_KEYS:
+                ref = node.get(key)
+                if isinstance(ref, str) and not ref.startswith("#"):
+                    raise ValueError(f"Référence externe non autorisée : {ref}")
+            pending.extend(node.values())
+        elif isinstance(node, list):
+            pending.extend(node)
+
+
 def load_specification(file_path: str | Path) -> dict[str, Any]:
     path = Path(file_path)
     if not path.is_file():
@@ -25,6 +54,7 @@ def load_specification(file_path: str | Path) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError("La spécification doit contenir un objet JSON/YAML.")
 
+    reject_external_refs(data)
     validate(data)
     return data
 

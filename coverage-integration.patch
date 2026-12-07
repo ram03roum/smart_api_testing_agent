@@ -1,0 +1,89 @@
+diff --git a/.coveragerc b/.coveragerc
+new file mode 100644
+index 0000000..6f34e62
+--- /dev/null
++++ b/.coveragerc
+@@ -0,0 +1,22 @@
++[run]
++source = backend/app
++branch = True
++omit =
++    */__init__.py
++
++[report]
++show_missing = True
++skip_empty = True
++# Seuil minimal : fait échouer la commande si la couverture passe en dessous.
++# Mesure initiale : ~63 %. À relever progressivement.
++fail_under = 60
++exclude_lines =
++    pragma: no cover
++    if __name__ == .__main__.:
++    raise NotImplementedError
++
++[html]
++directory = htmlcov
++
++[xml]
++output = coverage.xml
+diff --git a/.github/workflows/tests.yml b/.github/workflows/tests.yml
+index f41f0ad..210ca73 100644
+--- a/.github/workflows/tests.yml
++++ b/.github/workflows/tests.yml
+@@ -25,5 +25,14 @@ jobs:
+       - name: Install dependencies
+         run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+ 
+-      - name: Run test suite
+-        run: python -m pytest -q
++      - name: Run test suite with coverage
++        run: python -m pytest -q --cov --cov-report=term-missing --cov-report=xml --cov-report=html
++
++      - name: Upload coverage report
++        if: always()
++        uses: actions/upload-artifact@v4
++        with:
++          name: coverage-report
++          path: |
++            coverage.xml
++            htmlcov/
+diff --git a/.gitignore b/.gitignore
+index 0a17ec4..f8740d8 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -19,3 +19,4 @@ build/
+ generated/
+ execution-report.json
+ *.bak
++coverage.xml
+diff --git a/README.md b/README.md
+index 425924b..38b5a5b 100644
+--- a/README.md
++++ b/README.md
+@@ -90,6 +90,16 @@ Pour une autre API autorisée, passe le schéma et l'URL de base :
+ schemathesis run examples/swagger.json --url https://petstore3.swagger.io/api/v3
+ ```
+ 
++## 6 bis. Couverture de code
++
++La couverture (lignes + branches) est mesurée avec `pytest-cov` ; la configuration est dans `.coveragerc`.
++
++```powershell
++python -m pytest --cov --cov-report=term-missing --cov-report=html
++```
++
++Le rapport HTML est généré dans `htmlcov/` (ouvre `htmlcov/index.html`). Le seuil minimal est défini par `fail_under` dans `.coveragerc`. La CI exécute la même commande et publie `coverage.xml` et `htmlcov/` en artefact.
++
+ Avant tout push, exécute au minimum :
+ 
+ ```powershell
+diff --git a/requirements.txt b/requirements.txt
+index a9d3f4f..f81a019 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -9,3 +9,5 @@ pytest
+ openapi-spec-validator
+ jsonschema
+ schemathesis==4.34.4
++pytest-cov
++python-multipart

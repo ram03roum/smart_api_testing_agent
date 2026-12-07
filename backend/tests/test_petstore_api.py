@@ -3,6 +3,8 @@ import pytest
 
 from backend.app.executor.api_executor import execute_request
 
+pytestmark = pytest.mark.network
+
 BASE_URL = "https://petstore3.swagger.io/api/v3"
 
 

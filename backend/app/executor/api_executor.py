@@ -284,6 +284,9 @@ from backend.app.config import PROJECT_ROOT
 GENERATED_DIR = PROJECT_ROOT / "generated"
 DEFAULT_SCENARIOS_FILE = GENERATED_DIR / "scenarios.json"
 
+# Méthodes qui ne modifient pas les données de l'API testée
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
 
 def save_scenarios(
     scenarios: list[dict[str, Any]],
@@ -339,6 +342,8 @@ def execute_request(
             headers=headers,
             json=json_body,
             timeout=timeout,
+            # Une redirection pourrait mener hors des URL autorisées.
+            allow_redirects=False,
         )
 
         elapsed_time = (time.perf_counter() - start_time) * 1000
@@ -408,10 +413,13 @@ def _execute_scenarios(
     timeout: int = 15,
     progress_callback=None,
     session: requests.Session | None = None,
+    allow_destructive: bool = False,
+    path_param_fixtures: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Exécute une liste de scénarios et classe les résultats."""
 
     results = []
+    path_param_fixtures = path_param_fixtures or {}
 
     for index, scenario in enumerate(scenarios, start=1):
         method = scenario.get("method")
@@ -492,6 +500,70 @@ def _execute_scenarios(
 
             continue
 
+        # An unjudgeable scenario must not send a request and only then become
+        # ERROR. Check this after route completeness so malformed entries keep
+        # their more useful missing-method/path reason.
+        if not result["expected_statuses"]:
+            result.update(
+                status="SKIPPED",
+                reason=(
+                    "Scénario ignoré avant l'appel : aucun statut HTTP attendu "
+                    "n'est défini. Regénère ou corrige ce scénario."
+                ),
+            )
+            results.append(result)
+
+            if progress_callback is not None:
+                progress_callback(index, len(scenarios), result)
+
+            continue
+
+        required_fixtures = scenario.get("requires_fixture")
+        if isinstance(required_fixtures, str):
+            required_fixtures = [required_fixtures]
+        unresolved_fixtures = [
+            name for name in (required_fixtures or [])
+            if name not in path_param_fixtures
+        ]
+        if unresolved_fixtures:
+            fixture_names = (
+                ", ".join(str(name) for name in unresolved_fixtures)
+            )
+            result.update(
+                status="SKIPPED",
+                reason=(
+                    "Données de test manquantes pour les paramètres de chemin : "
+                    f"{fixture_names}. Fournis une fixture connue pour exécuter ce cas."
+                ),
+            )
+            results.append(result)
+
+            if progress_callback is not None:
+                progress_callback(index, len(scenarios), result)
+
+            continue
+
+        skip_reason = None
+        if (
+            method.upper() == "POST"
+            and path.split("?")[0].rstrip("/").endswith("/api/execute-tests")
+        ):
+            skip_reason = "L'exécution récursive de /api/execute-tests est interdite."
+        elif not allow_destructive and method.upper() not in SAFE_METHODS:
+            skip_reason = (
+                f"Méthode {method.upper()} non exécutée : "
+                "envoie allow_destructive=true pour l'autoriser."
+            )
+
+        if skip_reason:
+            result.update(status="SKIPPED", reason=skip_reason)
+            results.append(result)
+
+            if progress_callback is not None:
+                progress_callback(index, len(scenarios), result)
+
+            continue
+
         path_params = scenario.get("path_params") or {}
         query_params = scenario.get("query_params") or {}
         headers = scenario.get("headers") or {}
@@ -507,6 +579,13 @@ def _execute_scenarios(
                 progress_callback(index, len(scenarios), result)
 
             continue
+
+        path_params = dict(path_params)
+        path_placeholders = set(re.findall(r"\{([^{}]+)\}", path))
+        path_params.update({
+            name: value for name, value in path_param_fixtures.items()
+            if name in path_placeholders
+        })
 
         if not isinstance(query_params, dict):
             result.update(
@@ -580,12 +659,6 @@ def _execute_scenarios(
                 error=execution["error"],
             )
 
-        elif not result["expected_statuses"]:
-            result.update(
-                status="ERROR",
-                error="Aucun statut HTTP attendu n'est défini pour ce scénario.",
-            )
-
         elif execution["status_code"] in result["expected_statuses"]:
             result["status"] = "PASS"
 
@@ -626,6 +699,8 @@ def execute_scenarios(
     scenarios: list[dict[str, Any]],
     timeout: int = 15,
     progress_callback=None,
+    allow_destructive: bool = False,
+    path_param_fixtures: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Exécute séquentiellement une campagne avec une session réutilisée."""
 
@@ -636,12 +711,16 @@ def execute_scenarios(
             timeout=timeout,
             progress_callback=progress_callback,
             session=session,
+            allow_destructive=allow_destructive,
+            path_param_fixtures=path_param_fixtures,
         )
 
 def execute_scenarios_from_file(
     base_url: str,
     file_path: str | Path = DEFAULT_SCENARIOS_FILE,
     timeout: int = 15,
+    allow_destructive: bool = False,
+    path_param_fixtures: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Charge puis exécute les derniers scénarios enregistrés."""
 
@@ -651,4 +730,6 @@ def execute_scenarios_from_file(
         base_url=base_url,
         scenarios=scenarios,
         timeout=timeout,
+        allow_destructive=allow_destructive,
+        path_param_fixtures=path_param_fixtures,
     )

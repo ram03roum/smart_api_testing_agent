@@ -1,0 +1,1 @@
+{"openapi": "3.0.3", "info": {"title": "t", "version": "1"}, "paths": {"/items": {"get": {"parameters": [{"name": "q", "in": "query", "schema": {"$ref": "http://127.0.0.1:1/internal.json"}}], "responses": {"200": {"description": "ok"}}}}}}
