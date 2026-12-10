@@ -196,7 +196,14 @@ def execute_generated_tests(request: ExecuteTestsRequest):
         raise HTTPException(status_code=400, detail=str(error)) from error
 
 
-@app.get("/api/latest-execution-report", tags=["Test Execution"])
+@app.get(
+    "/api/latest-execution-report",
+    tags=["Test Execution"],
+    responses={
+        404: {"description": "Aucun rapport d'exécution disponible"},
+        500: {"description": "Le rapport d'exécution est invalide"},
+    },
+)
 def get_latest_execution_report():
     if not LATEST_EXECUTION_FILE.is_file():
         raise HTTPException(status_code=404, detail="Aucun rapport disponible.")
