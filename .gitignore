@@ -6,6 +6,8 @@ __pycache__/
 .hypothesis/
 .schemathesis/
 .coverage
+coverage.json
+coverage.xml
 htmlcov/
 .env
 .env.*

@@ -86,7 +86,7 @@ select{padding:7px;border:1px solid var(--bd);border-radius:6px;background:var(-
 <aside id="dlg"></aside>
 
 <script>
-const $=s=>document.querySelector(s),S={gen:null,exec:null,file:null};
+const $=s=>document.querySelector(s),S={gen:null,exec:null,file:null,coverage:null};
 const esc=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const API=()=>$("#api").value.trim().replace(/\/$/,"");
 const pct=(a,b)=>b?Math.round(a/b*1000)/10:0;
@@ -171,6 +171,7 @@ function stack(items,colors){
 function renderAll(){renderDash();renderOps();renderSc();renderRes()}
 function renderDash(){
   const m=metrics(),k=[];
+  if(S.coverage){const c=S.coverage;k.push(kpi("Couverture du code",`${c.percent_covered}%`,c.percent_covered))}
   if(S.gen){k.push(kpi("Couverture des endpoints",`${m.covPct}%`,m.covPct),kpi("Opérations couvertes",`${m.covered} / ${m.ops}`),kpi("Taux de tests valides",`${m.validPct}%`,m.validPct),kpi("Scénarios retenus",`${m.valid} / ${m.gen}`))}
   if(S.exec){k.push(kpi("Taux de réussite",`${m.passPct}%`,m.passPct));if(S.gen)k.push(kpi("Endpoints exécutés",`${m.exOps} / ${m.ops}`,pct(m.exOps,m.ops)),kpi("Endpoints validés (≥1 PASS)",`${m.okOps} / ${m.ops}`,pct(m.okOps,m.ops)));k.push(kpi("Temps moyen",`${m.avg} ms`))}
   $("#kpis").innerHTML=k.join("")||'<div class="empty" style="grid-column:1/-1">Chargez une spécification OpenAPI pour commencer.</div>';
@@ -214,8 +215,10 @@ $("#exSc").onclick=()=>S.gen&&dl("scenarios.json",S.gen.scenarios);
 $("#exRes").onclick=()=>S.exec&&dl("execution-report.json",S.exec);
 $("#fType").onchange=renderSc;$("#fSt").onchange=renderRes;$("#fQ").oninput=renderRes;
 async function restoreLatestExecution(){try{const report=await call("/api/latest-execution-report");if(Array.isArray(report.results)){S.exec=report;renderAll()}}catch{} }
+async function loadCodeCoverage(){try{S.coverage=await call("/api/code-coverage")}catch{S.coverage=null}renderDash()}
 renderDash();
 restoreLatestExecution();
+loadCodeCoverage();
 </script>
 </body>
 </html>

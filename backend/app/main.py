@@ -51,6 +51,7 @@ LATEST_EXECUTION_FILE = (
     / "generated"
     / "latest-execution-report.json"
 )
+CODE_COVERAGE_FILE = Path(__file__).resolve().parents[2] / "coverage.json"
 
 
 @app.get("/", include_in_schema=False)
@@ -213,6 +214,37 @@ def get_latest_execution_report():
         raise HTTPException(
             status_code=500, detail="Le dernier rapport d'exécution est invalide."
         ) from error
+
+
+@app.get(
+    "/api/code-coverage",
+    tags=["Quality"],
+    responses={
+        404: {"description": "Rapport de couverture indisponible"},
+        500: {"description": "Rapport de couverture invalide"},
+    },
+)
+def get_code_coverage():
+    if not CODE_COVERAGE_FILE.is_file():
+        raise HTTPException(status_code=404, detail="Rapport de couverture indisponible.")
+
+    try:
+        report = json.loads(CODE_COVERAGE_FILE.read_text(encoding="utf-8"))
+        totals = report.get("totals") if isinstance(report, dict) else None
+        percent_covered = float(totals["percent_covered"])
+        covered_lines = int(totals["covered_lines"])
+        total_lines = int(totals["num_statements"])
+    except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
+        raise HTTPException(
+            status_code=500,
+            detail="Le rapport de couverture est invalide.",
+        ) from error
+
+    return {
+        "percent_covered": round(percent_covered, 2),
+        "covered_lines": covered_lines,
+        "total_lines": total_lines,
+    }
         
 @app.post(
     "/api/analyze",

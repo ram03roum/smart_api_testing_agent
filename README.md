@@ -1,127 +1,137 @@
 # Smart API Testing Agent
 
-Plateforme de génération et d'exécution de tests API à partir d'une spécification OpenAPI/Swagger.
+> Génère des scénarios de test depuis une spécification OpenAPI, les valide, puis les exécute sur une API autorisée.
 
-## Architecture initiale
+Le projet comprend une API FastAPI et un tableau de bord web en HTML, CSS et JavaScript. La génération déterministe en Python fonctionne sans clé externe. Groq peut compléter les scénarios lorsque `GROQ_API_KEY` est configurée.
 
-- `backend/app/parser/` : chargement et analyse des spécifications OpenAPI.
-- `backend/app/generator/` : génération des scénarios de tests (à développer).
-- `backend/app/executor/` : exécution des tests HTTP (à développer).
-- `backend/app/analyzer/` : analyse des résultats et métriques (à développer).
-- `backend/app/agent/` : orchestration LangGraph (à développer).
-- `backend/tests/` : tests unitaires du projet.
-- `examples/` : spécifications OpenAPI utilisées pour les essais.
-- `docs/` : documentation et décisions techniques.
+## Fonctionnalités
 
-## 1. Pré-requis
+- Charge les spécifications OpenAPI en JSON, YAML ou YML, vérifie leur structure et refuse les références externes.
+- Analyse les opérations, paramètres, corps de requête et réponses documentés.
+- Génère des scénarios déterministes, puis demande au LLM des cas complémentaires si une clé Groq est disponible.
+- Valide les scénarios générés et tente une correction LLM limitée pour les scénarios rejetés.
+- Exécute les scénarios avec un garde-fou d’URL, un délai d’attente, des fixtures pour les paramètres de chemin et une autorisation explicite des méthodes destructives.
+- Affiche les opérations, scénarios, résultats, taux de réussite et couverture des endpoints dans le tableau de bord.
+- Lit le résumé de couverture Python produit par `pytest-cov` via `GET /api/code-coverage`.
 
-- Python 3.12 recommandé
+## Prérequis
+
+- Python 3.12
 - Git
-- VS Code (ou un autre éditeur)
+- Une API locale, de démonstration ou autorisée pour les tests d’exécution
+- Une clé Groq uniquement si tu veux activer la génération complémentaire par IA
 
-## 2. Installation sous Windows PowerShell
+## Installation et lancement
 
-À la racine du projet :
+Depuis PowerShell, à la racine du dépôt :
 
 ```powershell
-py -3.12 -m venv venv
-.\venv\Scripts\Activate.ps1
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-Si PowerShell bloque l'activation, tu peux lancer cette commande dans le terminal courant :
+Ouvre `.env` et ajoute `GROQ_API_KEY` si tu souhaites utiliser Groq. Ne partage pas et ne committe pas ce fichier.
+
+Lance ensuite le serveur :
 
 ```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\venv\Scripts\Activate.ps1
+python -m uvicorn backend.app.main:app --reload
 ```
 
-## 3. Ajouter ton fichier Swagger
+Ouvre le tableau de bord à [http://127.0.0.1:8000/](http://127.0.0.1:8000/) ou la documentation interactive de l’API à [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 
-Copie le fichier que tu as téléchargé dans `examples/` et nomme-le `swagger.json`.
+## Utilisation
 
-Le fichier doit être une spécification OpenAPI au format JSON ou YAML.
+1. Charge un fichier `.json`, `.yaml` ou `.yml` contenant une spécification OpenAPI.
+2. Analyse-la ou génère directement les scénarios.
+3. Vérifie les scénarios proposés et les fixtures nécessaires.
+4. Saisis l’URL de base d’une API autorisée. Les méthodes qui modifient les données restent bloquées tant que tu n’actives pas leur autorisation.
+5. Exécute les scénarios et consulte les résultats dans le tableau de bord. Les scénarios et rapports peuvent être exportés en JSON.
 
-## 4. Vérifier la spécification
+Le fichier [examples/swagger.json](examples/swagger.json) sert d’exemple de spécification.
 
-Depuis la racine du projet, avec l'environnement virtuel activé :
+## API
 
-```powershell
-python -m backend.app.parser.openapi_parser examples/swagger.json
+| Méthode | Route | Description |
+| --- | --- | --- |
+| `GET` | `/health` | Vérifie que le serveur répond. |
+| `POST` | `/api/analyze` | Analyse un fichier OpenAPI envoyé en multipart. |
+| `POST` | `/api/generate-tests` | Génère, valide et sauvegarde les scénarios acceptés. |
+| `POST` | `/api/execute-tests` | Exécute les scénarios sauvegardés contre une URL autorisée. |
+| `GET` | `/api/latest-execution-report` | Renvoie le dernier rapport; répond `404` avant la première exécution. |
+| `GET` | `/api/code-coverage` | Renvoie le résumé de couverture Python; répond `404` tant que `coverage.json` n’existe pas. |
+
+### Fixtures et méthodes destructives
+
+Les scénarios d’une route telle que `/pets/{petId}` peuvent nécessiter l’identifiant réel d’une ressource. Dans le champ **Fixtures**, fournis un objet JSON, par exemple :
+
+```json
+{"petId": 1}
 ```
 
-Le programme affiche le titre, la version et la liste des opérations détectées.
+Seules les méthodes `GET`, `HEAD` et `OPTIONS` sont autorisées par défaut. `POST`, `PUT`, `PATCH` et `DELETE` nécessitent la case d’autorisation dans l’interface, et l’URL de base doit également figurer dans `ALLOWED_BASE_URLS`.
 
-## 5. Lancer l'API backend
+## Configuration
 
-```powershell
-uvicorn backend.app.main:app --reload
-```
+Les paramètres locaux sont dans `.env`. Les valeurs sûres par défaut sont documentées dans [.env.example](.env.example).
 
-Puis ouvre `http://127.0.0.1:8000/docs`.
+`ALLOWED_BASE_URLS` est une liste d’URL séparées par des virgules. La comparaison inclut le schéma, l’hôte, le port et le chemin. Une URL doit correspondre exactement à une entrée; une variable définie mais vide n’autorise aucune cible.
 
-`POST /api/execute-tests` n'appelle que les URL listées dans `ALLOWED_BASE_URLS`
-(voir `.env.example`). Les méthodes POST, PUT, PATCH et DELETE sont ignorées sauf
-si la requête contient `"allow_destructive": true`.
+## Tests et couverture
 
-Dans le tableau de bord, coche « Autoriser POST, PUT, PATCH et DELETE » seulement
-si l'API cible est un environnement de test prévu à cet effet. Pour les routes
-qui utilisent des identifiants de ressources existantes, indique les valeurs
-connues dans le champ fixtures, au format JSON, par exemple `{"petId": 1}`.
-Ces fixtures remplacent la valeur générée pour le paramètre de chemin concerné
-et évitent d'ignorer ces scénarios faute d'identifiant réel.
-
-## 6. Schemathesis
-
-[Schemathesis](https://schemathesis.readthedocs.io/) génère des requêtes à partir du contrat OpenAPI et vérifie les réponses (pas d'erreur 5xx, code et contenu conformes au schéma).
-
-La configuration est dans `schemathesis.toml` et les tests sont dans `backend/tests/test_schemathesis.py`. Cette intégration :
-
-- charge l'application FastAPI directement en mémoire via ASGI;
-- désactive `POST /api/execute-tests` pour éviter les requêtes externes;
-- désactive les vérifications de positivité sur les routes qui utilisent un fichier uploadé ou le LLM;
-- impose un timeout de requête de 10 secondes.
-
-Depuis la racine, avec l'environnement virtuel activé :
-
-```powershell
-pytest backend/tests/test_schemathesis.py
-```
-
-Pour viser l'API déjà démarrée sur `http://127.0.0.1:8000` :
-
-```powershell
-schemathesis run http://127.0.0.1:8000/openapi.json --config-file schemathesis.toml
-```
-
-Pour une autre API autorisée, passe le schéma et l'URL de base :
-
-```powershell
-schemathesis run examples/swagger.json --url https://petstore3.swagger.io/api/v3
-```
-
-Avant tout push, exécute au minimum :
+Installe les dépendances, active l’environnement virtuel, puis lance depuis la racine :
 
 ```powershell
 python -m pytest -q
 ```
 
-Les tests qui appellent une API externe sont ignorés par défaut. Pour les lancer :
+Les tests marqués `network` sont exclus par défaut. Ils peuvent contacter une API externe; ne les lance que sur une cible de test autorisée :
 
 ```powershell
 python -m pytest -m network
 ```
 
-Ne lance ces commandes que sur une API locale, de démonstration ou explicitement autorisée. Ne lance pas Schemathesis contre la production, sans données de test dédiées ni autorisation explicite.
+Pour produire le résumé de couverture et les rapports HTML/XML/JSON :
 
-## 7. Feuille de route
+```powershell
+python -m pytest -q `
+  --cov=backend.app `
+  --cov-report=term-missing `
+  --cov-report=xml:coverage.xml `
+  --cov-report=html:htmlcov `
+  --cov-report=json:coverage.json
+```
 
-1. Parser OpenAPI et validation de la spécification.
-2. Génération de scénarios de tests déterministes.
-3. Exécution et validation des réponses HTTP.
-4. Intégration du LLM pour proposer des scénarios enrichis.
-5. Orchestration du workflow avec LangGraph.
-6. Historique, métriques, interface React et CI/CD.
+Le rapport ligne par ligne mesure le code Python du backend. La couverture des endpoints affichée après génération est une mesure distincte : elle indique quelles opérations de l’API cible ont des scénarios générés. L’endpoint `/api/code-coverage` lit `coverage.json` à la racine du dépôt.
 
-> Important : les tests doivent être exécutés uniquement contre une API locale, de démonstration ou explicitement autorisée. Ne lance pas de tests de charge ou de tests destructifs sur une API de production.
+## GitHub Actions
+
+Le workflow [tests.yml](.github/workflows/tests.yml) se lance à chaque `push` et `pull_request`. Il installe Python 3.12 et les dépendances, exécute pytest avec la mesure de couverture, puis conserve les rapports comme artefact `coverage-reports` dans le run Actions.
+
+Le dépôt n’impose pas encore de seuil de couverture bloquant. La présentation mentionne un objectif de 80 %, tandis que le niveau annoncé est d’environ 70 %; il faut confirmer le niveau de départ avec le rapport CI avant d’activer ce seuil.
+
+## Sécurité et limites
+
+- N’exécute les tests que contre une API locale, de démonstration ou explicitement autorisée.
+- Les références OpenAPI externes et les URL de base non autorisées sont refusées.
+- Les méthodes destructives sont désactivées par défaut. Ne les autorise que sur des données de test.
+- Le LLM produit des données de scénario; le projet n’exécute pas de code Python généré par le LLM.
+- Schemathesis teste le contrat de l’application FastAPI en mémoire. La route `/api/execute-tests` est exclue afin d’éviter des appels réseau arbitraires.
+- La couverture de réponse détaillée, les tests de charge et l’exécution sur des API de production ne font pas partie du périmètre.
+
+## Structure du dépôt
+
+```text
+backend/app/parser/       Chargement, validation et extraction OpenAPI
+backend/app/generator/    Génération Python, génération LLM et validation
+backend/app/executor/     Exécution HTTP et sauvegarde des scénarios/rapports
+backend/app/security.py   Contrôle des URL de base autorisées
+backend/tests/            Tests unitaires, d’intégration et de contrat
+frontend/index.html       Tableau de bord web
+examples/                 Spécifications et exemples de résultats
+docs/                     Périmètre du projet
+.github/workflows/        Pipeline GitHub Actions
+```
