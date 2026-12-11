@@ -1,0 +1,29 @@
+diff --git a/backend/app/main.py b/backend/app/main.py
+index 3c5218c..0cf769d 100644
+--- a/backend/app/main.py
++++ b/backend/app/main.py
+@@ -1,5 +1,7 @@
+ 
+ from fastapi import FastAPI, UploadFile, File, HTTPException
++from fastapi.responses import RedirectResponse
++from fastapi.staticfiles import StaticFiles
+ import asyncio
+ import json
+ import re
+@@ -43,6 +45,16 @@ app = FastAPI(
+ )
+ 
+ 
++FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
++if FRONTEND_DIR.is_dir():
++    app.mount("/ui", StaticFiles(directory=FRONTEND_DIR, html=True), name="ui")
++
++
++@app.get("/", include_in_schema=False)
++def root():
++    return RedirectResponse("/ui/")
++
++
+ def _retry_after_seconds(error: Exception) -> float | None:
+     response = getattr(error, "response", None)
+     headers = getattr(response, "headers", {}) or {}

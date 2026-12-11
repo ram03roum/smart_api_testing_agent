@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500" viewBox="0 0 1000 500" role="img" aria-labelledby="title desc">
+  <title id="title">Workflow CI GitHub Actions</title>
+  <desc id="desc">Un push ou une pull request déclenche checkout, installation Python et dépendances, puis Pytest sans tests réseau.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#4563a8"/></marker>
+    <style>
+      .step{fill:#eef3ff;stroke:#4963a2;stroke-width:2}.start{fill:#eef8f0;stroke:#418052;stroke-width:2}
+      .out{fill:#fff8e8;stroke:#ae7923;stroke-width:2}.line{stroke:#4563a8;stroke-width:2;fill:none;marker-end:url(#arrow)}
+      .title{font:700 23px Arial;fill:#18253d}.head{font:700 15px Arial;fill:#18253d}.txt{font:13px Arial;fill:#293750}.small{font:12px Arial;fill:#52617a}
+    </style>
+  </defs>
+  <rect width="1000" height="500" rx="14" fill="#fff"/>
+  <text x="28" y="40" class="title">Workflow CI — GitHub Actions + Pytest</text>
+  <rect x="30" y="160" width="150" height="86" rx="12" class="start"/>
+  <text x="105" y="194" text-anchor="middle" class="head">Push ou PR</text>
+  <text x="105" y="218" text-anchor="middle" class="small">déclencheur YAML</text>
+  <rect x="230" y="160" width="155" height="86" rx="12" class="step"/>
+  <text x="307" y="192" text-anchor="middle" class="head">Checkout</text>
+  <text x="307" y="217" text-anchor="middle" class="small">actions/checkout@v4</text>
+  <rect x="435" y="160" width="170" height="86" rx="12" class="step"/>
+  <text x="520" y="192" text-anchor="middle" class="head">Python 3.12</text>
+  <text x="520" y="217" text-anchor="middle" class="small">Ubuntu + cache pip</text>
+  <rect x="655" y="160" width="170" height="86" rx="12" class="step"/>
+  <text x="740" y="192" text-anchor="middle" class="head">Dépendances</text>
+  <text x="740" y="217" text-anchor="middle" class="small">pip install -r requirements</text>
+  <rect x="655" y="330" width="170" height="86" rx="12" class="step"/>
+  <text x="740" y="362" text-anchor="middle" class="head">Pytest -q</text>
+  <text x="740" y="387" text-anchor="middle" class="small">sans marqueur network</text>
+  <rect x="435" y="330" width="170" height="86" rx="12" class="out"/>
+  <text x="520" y="362" text-anchor="middle" class="head">Résultat du job</text>
+  <text x="520" y="387" text-anchor="middle" class="small">vert si tous les tests passent</text>
+  <path d="M180 203 H230" class="line"/>
+  <path d="M385 203 H435" class="line"/>
+  <path d="M605 203 H655" class="line"/>
+  <path d="M740 246 V330" class="line"/>
+  <path d="M655 373 H605" class="line"/>
+  <text x="300" y="290" class="txt">Échec d'installation ou assertion en échec → job rouge</text>
+  <text x="40" y="460" class="small">Aucun déploiement, lint ou test réseau n'est configuré dans ce workflow.</text>
+</svg>

@@ -197,6 +197,24 @@ def generate_parameter_values(
     else:
         valid_values = [_default_valid_value(schema)]
 
+    # A required query array must serialize to at least one query-string
+    # occurrence. requests omits an empty list, which turns [] into a missing
+    # required parameter on the wire.
+    if (
+        param_type == "array"
+        and parameter.get("required")
+        and parameter.get("in") == "query"
+        and (not valid_values or valid_values[0] == [])
+    ):
+        item_schema = schema.get("items", {})
+        item_value = _default_valid_value(item_schema)
+        if item_value is None and item_schema.get("type") == "string":
+            item_value = "test"
+        minimum = max(1, int(schema.get("minItems", 0) or 0))
+        candidate = [item_value] * minimum
+        if schema_accepts_value(candidate, schema):
+            valid_values = [candidate]
+
     for value in valid_values:
         if value is not None and schema_accepts_value(value, schema):
             values.append({"scenario": "valid", "value": value})
@@ -253,13 +271,23 @@ def generate_parameter_values(
         )
         if not isinstance(enum_values, list) or not enum_values:
             values.append({"scenario": empty_scenario, "value": ""})
-        values.append({"scenario": "invalid_type", "value": 123})
+        # Path, query, and header values are strings on the HTTP wire, so a
+        # numeric Python value becomes a valid string instead of an invalid
+        # type. Do not generate a false negative case that cannot be encoded.
 
     if isinstance(enum_values, list) and enum_values and param_type == "string":
         invalid_enum = "__invalid_enum__"
         while invalid_enum in enum_values:
             invalid_enum += "_"
         values.append({"scenario": "invalid_enum", "value": invalid_enum})
+
+    if parameter.get("in") == "path" and param_type == "string":
+        # An empty path segment is routed as a trailing slash, not as a value
+        # for the documented placeholder.
+        values = [
+            item for item in values
+            if item["value"] != ""
+        ]
 
     return [
         {

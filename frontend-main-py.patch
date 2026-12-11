@@ -1,5 +1,5 @@
 diff --git a/backend/app/main.py b/backend/app/main.py
-index 3c5218c..0cf769d 100644
+index 3c5218c..40ba62e 100644
 --- a/backend/app/main.py
 +++ b/backend/app/main.py
 @@ -1,5 +1,7 @@
@@ -10,13 +10,55 @@ index 3c5218c..0cf769d 100644
  import asyncio
  import json
  import re
-@@ -43,6 +45,16 @@ app = FastAPI(
+@@ -43,6 +45,58 @@ app = FastAPI(
  )
  
  
 +FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 +if FRONTEND_DIR.is_dir():
 +    app.mount("/ui", StaticFiles(directory=FRONTEND_DIR, html=True), name="ui")
++
++
++PROJECT_ROOT = Path(__file__).resolve().parents[2]
++COVERAGE_JSON = PROJECT_ROOT / "coverage.json"
++# Rapport HTML complet généré par pytest-cov (consultable à /coverage-report/)
++app.mount(
++    "/coverage-report",
++    StaticFiles(directory=PROJECT_ROOT / "htmlcov", html=True, check_dir=False),
++    name="coverage-report",
++)
++
++
++@app.get(
++    "/api/code-coverage",
++    responses={404: {"description": "coverage.json absent : lancer pytest avec --cov-report=json"}},
++)
++def code_coverage():
++    """Résumé de la couverture du code (lit coverage.json produit par pytest-cov)."""
++    if not COVERAGE_JSON.is_file():
++        raise HTTPException(
++            status_code=404,
++            detail=(
++                "coverage.json introuvable. Lancez : "
++                "python -m pytest --cov --cov-report=json --cov-report=html"
++            ),
++        )
++    data = json.loads(COVERAGE_JSON.read_text(encoding="utf-8"))
++    files = [
++        {
++            "file": name.replace("\\", "/"),
++            "statements": f["summary"]["num_statements"],
++            "missing": f["summary"]["missing_lines"],
++            "percent": round(f["summary"]["percent_covered"], 1),
++        }
++        for name, f in data.get("files", {}).items()
++    ]
++    totals = data.get("totals", {})
++    return {
++        "generated_at": data.get("meta", {}).get("timestamp"),
++        "total_percent": round(totals.get("percent_covered", 0), 1),
++        "files": sorted(files, key=lambda x: x["file"]),
++    }
 +
 +
 +@app.get("/", include_in_schema=False)

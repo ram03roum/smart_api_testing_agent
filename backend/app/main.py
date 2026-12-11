@@ -7,6 +7,7 @@ import re
 import time
 import tempfile
 from typing import Any
+from fastapi.staticfiles import StaticFiles
 from backend.app.generator.scenario_validator import (
     validate_scenarios,
     validate_python_scenarios,
@@ -194,7 +195,44 @@ def execute_generated_tests(request: ExecuteTestsRequest):
 
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+COVERAGE_JSON = PROJECT_ROOT / "coverage.json"
 
+# Rapport HTML complet de pytest-cov, consultable à /coverage-report/
+app.mount(
+    "/coverage-report",
+    StaticFiles(directory=PROJECT_ROOT / "htmlcov", html=True, check_dir=False),
+    name="coverage-report",
+)
+
+
+@app.get(
+    "/api/code-coverage",
+    tags=["Coverage"],
+    responses={404: {"description": "coverage.json absent : lancer pytest avec --cov-report=json"}},
+)
+def code_coverage():
+    if not COVERAGE_JSON.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="coverage.json introuvable. Lancez : python -m pytest --cov --cov-report=json --cov-report=html",
+        )
+    data = json.loads(COVERAGE_JSON.read_text(encoding="utf-8"))
+    files = [
+        {
+            "file": name.replace("\\", "/"),
+            "statements": f["summary"]["num_statements"],
+            "missing": f["summary"]["missing_lines"],
+            "percent": round(f["summary"]["percent_covered"], 1),
+        }
+        for name, f in data.get("files", {}).items()
+    ]
+    totals = data.get("totals", {})
+    return {
+        "generated_at": data.get("meta", {}).get("timestamp"),
+        "total_percent": round(totals.get("percent_covered", 0), 1),
+        "files": sorted(files, key=lambda x: x["file"]),
+    }
 
 @app.get("/api/latest-execution-report", tags=["Test Execution"])
 def get_latest_execution_report():
@@ -328,6 +366,9 @@ async def generate_api_tests(file: UploadFile = File(...)):
             llm_scenarios_generated = 0
             llm_objectives_requested = 0
             llm_repaired_accepted = 0
+            llm_initial_rejected = 0
+            llm_repair_generated = 0
+            llm_repair_attempts = 0
 
             for operation in operations:
                 operation_python_scenarios = [
@@ -390,8 +431,10 @@ async def generate_api_tests(file: UploadFile = File(...)):
                 llm_scenarios_generated += len(generated)
                 generated = _prepare_llm_scenarios(generated, operation)
                 accepted, rejected = validate_scenarios(generated, operation)
+                llm_initial_rejected += len(rejected)
 
                 if rejected:
+                    llm_repair_attempts += 1
                     repair_feedback = [
                         {
                             "scenario": item.get("scenario"),
@@ -407,6 +450,7 @@ async def generate_api_tests(file: UploadFile = File(...)):
                             repair_feedback=repair_feedback,
                         )
                         llm_scenarios_generated += len(repaired)
+                        llm_repair_generated += len(repaired)
                         repaired = _prepare_llm_scenarios(repaired, operation)
                         accepted_repaired, rejected = validate_scenarios(
                             repaired, operation
@@ -451,8 +495,11 @@ async def generate_api_tests(file: UploadFile = File(...)):
                     "python_rejected": len(rejected_python),
 
                     "llm_generated": llm_scenarios_generated,
+                    "llm_repair_generated": llm_repair_generated,
+                    "llm_repair_attempts": llm_repair_attempts,
                     "llm_accepted": len(accepted_llm),
                     "llm_repaired_accepted": llm_repaired_accepted,
+                    "llm_initial_rejected": llm_initial_rejected,
                     "llm_rejected": len(rejected_llm),
                     "llm_operations_processed": llm_operations_processed,
                     "llm_objectives_requested": llm_objectives_requested,
@@ -466,6 +513,23 @@ async def generate_api_tests(file: UploadFile = File(...)):
                     "llm_acceptance_rate": (
                         round(len(accepted_llm) / llm_scenarios_generated, 4)
                         if llm_scenarios_generated else 0.0
+                    ),
+                    "llm_initial_rejection_rate": (
+                        round(
+                            llm_initial_rejected
+                            / (llm_scenarios_generated - llm_repair_generated),
+                            4,
+                        )
+                        if llm_scenarios_generated > llm_repair_generated
+                        else 0.0
+                    ),
+                    "llm_final_rejection_rate": (
+                        round(len(rejected_llm) / llm_scenarios_generated, 4)
+                        if llm_scenarios_generated else 0.0
+                    ),
+                    "python_rejection_rate": (
+                        round(len(rejected_python) / len(python_scenarios), 4)
+                        if python_scenarios else 0.0
                     ),
                     "distinct_llm_test_objectives": len({
                         json.dumps({

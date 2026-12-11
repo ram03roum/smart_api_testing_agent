@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="510" viewBox="0 0 1040 510" role="img" aria-labelledby="title desc">
+  <title id="title">Cas d'utilisation</title>
+  <desc id="desc">Utilisateur charge et analyse OpenAPI, génère, exécute et consulte les résultats et la couverture.</desc>
+  <defs>
+    <style>
+      .boundary{fill:#fbfcff;stroke:#4963a2;stroke-width:2}.use{fill:#eef3ff;stroke:#4963a2;stroke-width:2}
+      .actor{stroke:#26344f;stroke-width:3;fill:none}.assoc{stroke:#697a9e;stroke-width:1.6;fill:none}
+      .title{font:700 23px Arial;fill:#18253d}.head{font:700 15px Arial;fill:#18253d}.txt{font:14px Arial;fill:#293750}.small{font:12px Arial;fill:#52617a}
+    </style>
+  </defs>
+  <rect width="1040" height="510" rx="14" fill="#fff"/>
+  <text x="30" y="38" class="title">Cas d'utilisation — système de test API</text>
+  <rect x="205" y="70" width="635" height="390" rx="12" class="boundary"/>
+  <text x="522" y="99" text-anchor="middle" class="head">Smart API Testing Agent</text>
+
+  <circle cx="92" cy="170" r="20" class="actor"/>
+  <path d="M92 190 V258 M55 216 H129 M92 258 L62 302 M92 258 L122 302" class="actor"/>
+  <text x="92" y="329" text-anchor="middle" class="head">Utilisateur</text>
+  <text x="92" y="349" text-anchor="middle" class="small">Développeur / QA</text>
+
+  <ellipse cx="430" cy="150" rx="165" ry="31" class="use"/>
+  <text x="430" y="155" text-anchor="middle" class="txt">Analyser une spécification OpenAPI</text>
+  <ellipse cx="430" cy="220" rx="165" ry="31" class="use"/>
+  <text x="430" y="225" text-anchor="middle" class="txt">Générer et valider les scénarios</text>
+  <ellipse cx="430" cy="290" rx="165" ry="31" class="use"/>
+  <text x="430" y="295" text-anchor="middle" class="txt">Exécuter une campagne autorisée</text>
+  <ellipse cx="430" cy="360" rx="165" ry="31" class="use"/>
+  <text x="430" y="365" text-anchor="middle" class="txt">Consulter les rapports et métriques</text>
+  <ellipse cx="690" cy="220" rx="125" ry="31" class="use"/>
+  <text x="690" y="225" text-anchor="middle" class="txt">Voir la couverture pytest-cov</text>
+
+  <path d="M129 216 H265" class="assoc"/>
+  <path d="M129 216 C175 216 185 150 265 150" class="assoc"/>
+  <path d="M129 216 C175 216 185 290 265 290" class="assoc"/>
+  <path d="M129 216 C175 216 185 360 265 360" class="assoc"/>
+  <path d="M595 220 H565" class="assoc"/>
+  <path d="M815 290 H900" class="assoc"/>
+
+  <circle cx="930" cy="172" r="18" class="actor"/>
+  <path d="M930 190 V244 M902 211 H958 M930 244 L907 276 M930 244 L953 276" class="actor"/>
+  <text x="930" y="305" text-anchor="middle" class="head">API cible</text>
+  <text x="930" y="324" text-anchor="middle" class="small">Locale / démo / autorisée</text>
+</svg>

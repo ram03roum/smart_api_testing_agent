@@ -15,7 +15,7 @@ main{max-width:1200px;margin:0 auto;padding:20px}
 .card h2{font-size:15px;margin:0 0 12px}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
 .step-n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#fff;font-size:12px;margin-right:8px}
-input[type=text],input[type=file]{width:100%;padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx)}
+input[type=text],input[type=file],input[type=number]{width:100%;padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx)}
 button{padding:8px 14px;border:0;border-radius:6px;background:var(--ac);color:#fff;font-weight:600;cursor:pointer}
 button.sec{background:transparent;color:var(--tx);border:1px solid var(--bd)}button:disabled{opacity:.5;cursor:not-allowed}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.hint{color:var(--mut);font-size:12px;margin-top:6px}
@@ -59,17 +59,14 @@ select{padding:7px;border:1px solid var(--bd);border-radius:6px;background:var(-
     <div class="hint">Python déterministe + complément LLM (Groq), validés avant d’être retenus.</div></div>
   <div class="card"><h2><span class="step-n">2</span>Exécution automatisée</h2>
     <input type="text" id="base" placeholder="https://petstore3.swagger.io/api/v3">
-    <input type="text" id="fixtures" placeholder='Fixtures de chemin, ex. {"petId": 1}' aria-label="Fixtures des paramètres de chemin">
-    <div class="hint" id="fixtureHint">Les identifiants nécessaires apparaîtront après la génération.</div>
-    <label class="hint"><input type="checkbox" id="allowDestructive"> Autoriser POST, PUT, PATCH et DELETE sur cette API</label>
     <div class="row"><button id="bRun" disabled>Exécuter les tests</button><button class="sec" id="bAll" disabled>Générer + exécuter</button></div>
-    <div class="hint">Renseignez les identifiants de ressources existantes pour exécuter les scénarios de chemin. Cible uniquement une API locale, de démo ou autorisée.</div></div>
+    <div class="hint">Cible uniquement une API locale, de démo ou autorisée.</div></div>
 </section>
 <div id="msg" class="msg"></div>
 
 <div class="tabs" style="margin-top:16px">
   <button class="on" data-t="dash">Tableau de bord</button><button data-t="ops">Endpoints</button>
-  <button data-t="sc">Scénarios</button><button data-t="res">Résultats</button>
+  <button data-t="sc">Scénarios</button><button data-t="res">Résultats</button><button data-t="val">Validation</button><button data-t="hist">Historique</button><button data-t="cov">Couverture du code</button>
 </div>
 
 <div class="pane on" id="p-dash">
@@ -82,6 +79,18 @@ select{padding:7px;border:1px solid var(--bd);border-radius:6px;background:var(-
 <div class="pane" id="p-ops"><div class="card tw"><div id="tOps"><div class="empty">Aucune donnée.</div></div></div></div>
 <div class="pane" id="p-sc"><div class="card"><div class="row" style="margin:0 0 10px"><select id="fType"><option value="">Tous les types</option><option>Passant</option><option>Cas limite</option><option>Erreur 4xx</option><option>Erreur 5xx</option></select><button class="sec" id="exSc">Exporter JSON</button></div><div class="tw" id="tSc"><div class="empty">Aucune donnée.</div></div></div></div>
 <div class="pane" id="p-res"><div class="card"><div class="row" style="margin:0 0 10px"><select id="fSt"><option value="">Tous les statuts</option><option>PASS</option><option>FAIL</option><option>ERROR</option><option>SKIPPED</option></select><input type="text" id="fQ" placeholder="Filtrer (chemin, id…)" style="max-width:240px"><button class="sec" id="exRes">Exporter JSON</button></div><div class="tw" id="tRes"><div class="empty">Aucune donnée.</div></div></div></div>
+<div class="pane" id="p-val"><div id="vSum" class="kpis"></div>
+<div class="card" style="margin-top:16px"><h2>Temps de correction manuel estimé</h2>
+  <div class="row"><label for="manualMinutes">Temps manuel moyen par scénario (minutes)</label><input type="number" id="manualMinutes" min="0" step="0.5" placeholder="À mesurer" style="max-width:140px"></div>
+  <div class="hint">Saisissez une moyenne mesurée sur vos corrections manuelles. Le gain compare cette estimation à la durée réelle de génération et validation; ce n’est pas une mesure automatique du temps manuel.</div>
+  <div id="timeSavings" class="kpis" style="margin-top:12px"></div>
+</div>
+<div class="card" style="margin-top:16px"><h2>Scénarios rejetés / erreurs LLM / opérations sans complément LLM</h2><div class="tw" id="tVal"><div class="empty">Générez les tests.</div></div></div></div>
+<div class="pane" id="p-hist"><div class="card"><div class="row" style="margin:0 0 10px;justify-content:space-between"><h2 style="margin:0">Exécutions précédentes (ce navigateur)</h2><button class="sec" id="clH">Vider</button></div><div class="tw" id="tHist"></div></div></div>
+<div class="pane" id="p-cov"><div id="cvK" class="kpis"></div>
+<div class="card" style="margin-top:16px"><div class="row" style="margin:0 0 10px;justify-content:space-between"><label><input type="checkbox" id="cvT" checked> Masquer les fichiers de tests</label>
+<span class="row" style="margin:0"><button class="sec" id="cvR">Rafraîchir</button><button id="cvO">Ouvrir le rapport HTML complet</button></span></div>
+<div class="tw" id="tCov"><div class="empty">Chargement…</div></div></div></div>
 </main>
 <aside id="dlg"></aside>
 
@@ -102,6 +111,8 @@ async function call(path,opt){
 const busy=(b,on)=>{b.disabled=on};
 $("#hc").onclick=async()=>{try{const d=await call("/health");$("#hs").textContent="✓ "+d.status}catch(e){$("#hs").textContent="✗ injoignable"}};
 $("#spec").onchange=e=>{S.file=e.target.files[0]||null;$("#bAn").disabled=$("#bGen").disabled=$("#bAll").disabled=!S.file};
+document.addEventListener("dragover",e=>e.preventDefault());
+document.addEventListener("drop",e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){$("#spec").files=e.dataTransfer.files;$("#spec").onchange({target:{files:[f]}})}});
 const fd=()=>{const f=new FormData();f.append("file",S.file);return f};
 
 $("#bAn").onclick=async()=>{clr();busy($("#bAn"),true);try{
@@ -113,18 +124,13 @@ async function generate(){
   msg("Génération en cours (le LLM peut prendre un moment)…");
   S.gen=await call("/api/generate-tests",{method:"POST",body:fd()});
   S.exec=null;renderAll();$("#bRun").disabled=false;
-  const fixtureNames=[...new Set((S.gen.scenarios||[]).flatMap(s=>s.requires_fixture||[]))];
-  $("#fixtureHint").textContent=fixtureNames.length?`Pour éviter les scénarios ignorés, indiquez les identifiants réels : ${fixtureNames.join(", ")}.`:"Aucune fixture de chemin requise par les scénarios générés.";
-  const g=S.gen.generation_summary;msg(`${g.total_accepted} scénarios retenus (${g.python_accepted} Python, ${g.llm_accepted} LLM, ${g.llm_repaired_accepted||0} récupérés après correction).`);
+  const g=S.gen.generation_summary;msg(`${g.total_accepted} scénarios retenus (${g.python_accepted} Python, ${g.llm_accepted} LLM).`);
 }
 async function run(){
   const base=$("#base").value.trim();if(!base)throw new Error("Renseignez l’URL de base de l’API à tester.");
-  let fixtures={};const rawFixtures=$("#fixtures").value.trim();
-  if(rawFixtures){try{fixtures=JSON.parse(rawFixtures)}catch{throw new Error("Les fixtures doivent être un objet JSON valide.")}
-    if(!fixtures||Array.isArray(fixtures)||typeof fixtures!=="object")throw new Error("Les fixtures doivent être un objet JSON, par exemple {\"petId\":1}.")}
   msg("Exécution des scénarios…");
-  S.exec=await call("/api/execute-tests",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({base_url:base,allow_destructive:$("#allowDestructive").checked,path_param_fixtures:fixtures})});
-  renderAll();const e=S.exec;msg(`${e.passed} réussis, ${e.failed} échecs, ${e.errors} erreurs, ${e.skipped} ignorés sur ${e.total}.`);
+  S.exec=await call("/api/execute-tests",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({base_url:base})});
+  saveHist();renderAll();const e=S.exec;msg(`${e.passed} réussis, ${e.failed} échecs, ${e.errors} erreurs, ${e.skipped} ignorés sur ${e.total}.`);
 }
 const wrap=(b,fn)=>async()=>{clr();busy(b,true);try{await fn()}catch(e){msg(e.message,"err")}busy(b,false)};
 $("#bGen").onclick=wrap($("#bGen"),generate);
@@ -156,7 +162,8 @@ function metrics(){
   }
   if(e){
     const r=e.results||[],ran=r.filter(x=>x.status!=="SKIPPED");
-    m.passPct=pct(e.passed,e.total-e.skipped);
+    const executed=Math.max(0,e.total-e.skipped);
+    m.passPct=pct(e.passed,executed);m.failPct=pct(e.failed,executed);m.errorPct=pct(e.errors,executed);m.skipPct=pct(e.skipped,e.total);
     m.exOps=new Set(ran.map(key)).size;m.okOps=new Set(r.filter(x=>x.status==="PASS").map(key)).size;
     const t=ran.map(x=>x.response_time_ms).filter(Boolean);m.avg=t.length?Math.round(t.reduce((a,b)=>a+b)/t.length):0;
   }
@@ -168,15 +175,72 @@ function stack(items,colors){
   return`<div class="stack">${items.map(([n,v],i)=>v?`<i title="${esc(n)}: ${v}" style="width:${v/t*100}%;background:${colors[i]}"></i>`:"").join("")}</div>
   <div class="legend">${items.map(([n,v],i)=>`<span><u style="background:${colors[i]}"></u>${esc(n)} : ${v} (${pct(v,t)}%)</span>`).join("")}</div>`;
 }
-function renderAll(){renderDash();renderOps();renderSc();renderRes()}
+function renderAll(){renderDash();renderOps();renderSc();renderRes();renderVal();renderHist()}
+function renderVal(){
+  if(!S.gen)return;const g=S.gen.generation_summary,v=S.gen.validation_details||{};
+  const generated=(g.python_generated||0)+(g.llm_generated||0),rejected=(g.python_rejected||0)+(g.llm_rejected||0),rejectRate=pct(rejected,generated),initialRejected=g.llm_initial_rejected??g.llm_rejected??0,repairRate=pct(g.llm_repaired_accepted||0,initialRejected);
+  const initialRate=g.llm_initial_rejection_rate!=null?Math.round(g.llm_initial_rejection_rate*1000)/10:pct(initialRejected,g.llm_generated),finalRate=g.llm_final_rejection_rate!=null?Math.round(g.llm_final_rejection_rate*1000)/10:pct(g.llm_rejected,g.llm_generated);
+  $("#vSum").innerHTML=kpi("Rejets Python",`${g.python_rejected} (${pct(g.python_rejected,g.python_generated)}%)`)+kpi("Rejets LLM initiaux",`${initialRejected} (${initialRate}%)`)+kpi("Rejets LLM après correction",`${g.llm_rejected} (${finalRate}%)`)+kpi("Scénarios récupérés",`${g.llm_repaired_accepted||0} (${repairRate}%)`)+kpi("Taux d’acceptation LLM",Math.round(g.llm_acceptance_rate*1000)/10+"%",g.llm_acceptance_rate*100)+kpi("Taux de rejet global",rejectRate+"%",rejectRate)+kpi("Erreurs LLM",g.llm_errors)+kpi("Objectifs LLM distincts",g.distinct_llm_test_objectives);
+  renderTimeSavings();
+  const rows=[];
+  (v.python_rejected||[]).forEach(x=>rows.push(["Python rejeté",x]));(v.llm_rejected||[]).forEach(x=>rows.push(["LLM rejeté",x]));
+  (v.llm_errors||[]).forEach(x=>rows.push(["Erreur LLM",x]));(v.llm_skipped||[]).forEach(x=>rows.push(["Sans complément",x]));
+  $("#tVal").innerHTML=rows.length?`<table><tr><th>Catégorie</th><th>Opération</th><th>Détail</th></tr>${rows.map(([c,x])=>{
+    const sc=x.scenario&&typeof x.scenario==="object"?x.scenario:x,op=(sc.method||x.method||"")+" "+(sc.path||x.path||"");
+    const d=x.errors||x.reasons||x.reason||x.message||x.category||"";
+    return`<tr><td>${c}</td><td>${esc(op)}</td><td style="white-space:normal">${esc(typeof d==="string"?d:JSON.stringify(d))}</td></tr>`}).join("")}</table>`:'<div class="empty">Aucun rejet : tous les scénarios sont valides.</div>';
+}
+const HK="sata_history";
+const MBK="sata_manual_minutes_per_scenario";
+function timeSavings(){
+  const baseline=Number.parseFloat($("#manualMinutes").value),g=S.gen?.generation_summary;
+  if(!g||!Number.isFinite(baseline)||baseline<0)return null;
+  const scenarios=g.total_accepted||0,manualMin=scenarios*baseline,automaticMin=(g.total_generation_ms||0)/60000;
+  return{scenarios,baseline,manualMin,automaticMin,savedMin:manualMin-automaticMin};
+}
+function renderTimeSavings(){
+  const x=timeSavings();if(!x){$("#timeSavings").innerHTML='<div class="empty" style="grid-column:1/-1">Entrez un temps manuel moyen pour calculer une estimation comparable.</div>';return}
+  const label=x.savedMin>=0?"Gain estimé":"Temps supplémentaire estimé";
+  $("#timeSavings").innerHTML=kpi("Temps manuel estimé",`${x.manualMin.toFixed(1)} min`)+kpi("Génération + validation",`${x.automaticMin.toFixed(1)} min`)+kpi(label,`${Math.abs(x.savedMin).toFixed(1)} min`,x.manualMin?Math.max(0,Math.min(100,x.savedMin/x.manualMin*100)):0);
+}
+try{$("#manualMinutes").value=localStorage.getItem(MBK)||""}catch{}
+$("#manualMinutes").oninput=()=>{try{localStorage.setItem(MBK,$("#manualMinutes").value)}catch{}renderTimeSavings()};
+const hist=()=>{try{return JSON.parse(localStorage.getItem(HK)||"[]")}catch{return[]}};
+function saveHist(){
+  const m=metrics(),ts=timeSavings();try{const h=hist();h.unshift({d:new Date().toLocaleString("fr-FR"),api:S.gen?.api_title||"–",base:$("#base").value,cov:m.covPct,valid:m.validPct,pass:m.passPct,failRate:m.failPct,error:m.errorPct,skip:m.skipPct,autoMin:(S.gen?.generation_summary?.total_generation_ms||0)/60000,executionSec:(S.exec.duration_ms||0)/1000,savedMin:ts?.savedMin,total:S.exec.total,p:S.exec.passed,f:S.exec.failed,e:S.exec.errors});
+  localStorage.setItem(HK,JSON.stringify(h.slice(0,30)))}catch{}
+}
+function renderHist(){
+  const h=hist();$("#tHist").innerHTML=h.length?`<table><tr><th>Date</th><th>API</th><th>Cible</th><th>Couverture</th><th>Valides</th><th>Réussite</th><th>FAIL</th><th>ERROR</th><th>Ignorés</th><th>Génération min</th><th>Exécution s</th><th>Gain temps estimé</th><th>PASS</th><th>FAIL</th><th>ERROR</th></tr>${h.map(x=>`<tr><td>${esc(x.d)}</td><td>${esc(x.api)}</td><td>${esc(x.base)}</td><td>${x.cov??"–"}%</td><td>${x.valid??"–"}%</td><td>${x.pass??"–"}%</td><td>${x.failRate??"–"}%</td><td>${x.error??"–"}%</td><td>${x.skip??"–"}%</td><td>${Number.isFinite(x.autoMin)?x.autoMin.toFixed(1):"–"}</td><td>${Number.isFinite(x.executionSec)?x.executionSec.toFixed(1):"–"}</td><td>${Number.isFinite(x.savedMin)?x.savedMin.toFixed(1)+" min":"–"}</td><td>${x.p}</td><td>${x.f}</td><td>${x.e}</td></tr>`).join("")}</table>`:'<div class="empty">Aucune exécution enregistrée.</div>';
+}
+/* ---- couverture du code (pytest-cov) ---- */
+let CV=null;
+async function loadCov(){
+  try{CV=await call("/api/code-coverage");renderCov()}
+  catch(e){CV=null;$("#cvK").innerHTML="";$("#tCov").innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+}
+function renderCov(){
+  if(!CV)return;const hide=$("#cvT").checked;
+  const f=CV.files.filter(x=>!(hide&&x.file.includes("/tests/"))&&x.statements>0);
+  const st=f.reduce((a,x)=>a+x.statements,0),ms=f.reduce((a,x)=>a+x.missing,0),tot=pct(st-ms,st);
+  const col=v=>v>=80?"var(--ok)":v>=60?"var(--wa)":"var(--ko)";
+  $("#cvK").innerHTML=kpi("Couverture du code",tot+"%",tot)+kpi("Lignes couvertes",`${st-ms} / ${st}`)+kpi("Fichiers analysés",f.length)+kpi("Généré le",CV.generated_at?new Date(CV.generated_at).toLocaleString("fr-FR"):"–");
+  $("#tCov").innerHTML=`<table><tr><th>Fichier</th><th>Lignes</th><th>Non couvertes</th><th style="width:35%">Couverture</th></tr>${f.sort((a,b)=>a.percent-b.percent).map(x=>
+  `<tr><td>${esc(x.file)}</td><td>${x.statements}</td><td>${x.missing}</td><td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1;margin:0"><i style="width:${x.percent}%;background:${col(x.percent)}"></i></div><b style="width:48px;color:${col(x.percent)}">${x.percent}%</b></div></td></tr>`).join("")}</table>`;
+}
+$("#cvT").onchange=renderCov;$("#cvR").onclick=loadCov;
+$("#cvO").onclick=()=>window.open(API()+"/coverage-report/","_blank");
+document.querySelector('[data-t="cov"]').addEventListener("click",loadCov);
+$("#clH").onclick=()=>{try{localStorage.removeItem(HK)}catch{}renderHist()};
 function renderDash(){
   const m=metrics(),k=[];
-  if(S.gen){k.push(kpi("Couverture des endpoints",`${m.covPct}%`,m.covPct),kpi("Opérations couvertes",`${m.covered} / ${m.ops}`),kpi("Taux de tests valides",`${m.validPct}%`,m.validPct),kpi("Scénarios retenus",`${m.valid} / ${m.gen}`))}
-  if(S.exec){k.push(kpi("Taux de réussite",`${m.passPct}%`,m.passPct));if(S.gen)k.push(kpi("Endpoints exécutés",`${m.exOps} / ${m.ops}`,pct(m.exOps,m.ops)),kpi("Endpoints validés (≥1 PASS)",`${m.okOps} / ${m.ops}`,pct(m.okOps,m.ops)));k.push(kpi("Temps moyen",`${m.avg} ms`))}
+  if(S.gen){k.push(kpi("Couverture des endpoints",`${m.covPct}%`,m.covPct),kpi("Opérations couvertes",`${m.covered} / ${m.ops}`),kpi("Taux de tests valides",`${m.validPct}%`,m.validPct),kpi("Scénarios retenus",`${m.valid} / ${m.gen}`),kpi("Python / LLM",`${S.gen.generation_summary.python_accepted} / ${S.gen.generation_summary.llm_accepted}`),kpi("Doublons supprimés",S.gen.generation_summary.duplicates_removed),kpi("Durée de génération",`${Math.round(S.gen.generation_summary.total_generation_ms/100)/10} s`))}
+  if(S.exec){k.push(kpi("Taux de réussite",`${m.passPct}%`,m.passPct),kpi("Taux FAIL",`${m.failPct}%`,m.failPct),kpi("Taux ERROR",`${m.errorPct}%`,m.errorPct),kpi("Scénarios ignorés",`${m.skipPct}%`,m.skipPct),kpi("Endpoints exécutés",`${m.exOps} / ${m.ops}`,pct(m.exOps,m.ops)),kpi("Endpoints validés (≥1 PASS)",`${m.okOps} / ${m.ops}`,pct(m.okOps,m.ops)),kpi("Temps moyen par requête",`${m.avg} ms`),kpi("Durée de campagne",S.exec.duration_ms!=null?`${(S.exec.duration_ms/1000).toFixed(1)} s`:"–"))}
   $("#kpis").innerHTML=k.join("")||'<div class="empty" style="grid-column:1/-1">Chargez une spécification OpenAPI pour commencer.</div>';
   if(S.exec){const e=S.exec;$("#chRes").innerHTML=stack([["PASS",e.passed],["FAIL",e.failed],["ERROR",e.errors],["SKIPPED",e.skipped]],["var(--ok)","var(--ko)","var(--er)","var(--sk)"])}
   if(S.gen)$("#chTyp").innerHTML=stack(["Passant","Cas limite","Erreur 4xx","Erreur 5xx"].map(t=>[t,m.types[t]||0]),["var(--ok)","var(--wa)","var(--ac)","var(--ko)"]);
 }
+const cls=(s,c)=>s.filter(x=>(x.expected_status_candidates||[]).some(v=>String(v).startsWith(c))).length;
 function renderOps(){
   const ops=S.gen?null:S.ops;let rows;
   const sc=S.gen?.scenarios||[],res=S.exec?.results||[];
@@ -184,9 +248,9 @@ function renderOps(){
   if(!list||!list.length){$("#tOps").innerHTML='<div class="empty">Aucune donnée.</div>';return}
   rows=list.map(o=>{const k=key(o),s=sc.filter(x=>key(x)===k),r=res.filter(x=>key(x)===k);
     const p=r.filter(x=>x.status==="PASS").length,ran=r.filter(x=>x.status!=="SKIPPED").length;
-    return`<tr><td class="m ${esc(o.method)}">${esc(o.method)}</td><td>${esc(o.path)}</td><td>${S.gen?s.length:"–"}</td><td>${S.exec?ran:"–"}</td><td>${S.exec?p:"–"}</td>
+    return`<tr><td class="m ${esc(o.method)}">${esc(o.method)}</td><td>${esc(o.path)}</td><td>${S.gen?s.length:"–"}</td><td>${S.gen?cls(s,"2"):"–"}</td><td>${S.gen?cls(s,"4"):"–"}</td><td>${S.gen?cls(s,"5"):"–"}</td><td>${S.exec?ran:"–"}</td><td>${S.exec?p:"–"}</td>
     <td>${S.exec&&ran?pct(p,ran)+"%":"–"}</td></tr>`}).join("");
-  $("#tOps").innerHTML=`<table><tr><th>Méthode</th><th>Chemin</th><th>Scénarios</th><th>Exécutés</th><th>PASS</th><th>Réussite</th></tr>${rows}</table>`;
+  $("#tOps").innerHTML=`<table><tr><th>Méthode</th><th>Chemin</th><th>Scénarios</th><th>2xx</th><th>4xx</th><th>5xx</th><th>Exécutés</th><th>PASS</th><th>Réussite</th></tr>${rows}</table>`;
 }
 function renderSc(){
   const f=$("#fType").value,sc=(S.gen?.scenarios||[]).filter(s=>!f||kind(s)===f);
@@ -213,9 +277,7 @@ function dl(name,data){const a=document.createElement("a");a.href=URL.createObje
 $("#exSc").onclick=()=>S.gen&&dl("scenarios.json",S.gen.scenarios);
 $("#exRes").onclick=()=>S.exec&&dl("execution-report.json",S.exec);
 $("#fType").onchange=renderSc;$("#fSt").onchange=renderRes;$("#fQ").oninput=renderRes;
-async function restoreLatestExecution(){try{const report=await call("/api/latest-execution-report");if(Array.isArray(report.results)){S.exec=report;renderAll()}}catch{} }
-renderDash();
-restoreLatestExecution();
+renderDash();renderHist();
 </script>
 </body>
 </html>

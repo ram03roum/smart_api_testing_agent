@@ -322,6 +322,17 @@ def generate_scenarios(
                         )
                         else client_error_codes
                     )
+                    # A schema-valid path ID can still refer to no resource.
+                    # OpenAPI commonly documents 404 for this case, so accept
+                    # it for a read boundary probe instead of reporting a
+                    # false contract failure when the collection is empty.
+                    if (
+                        expected_codes == success_codes
+                        and location == "path"
+                        and method == "GET"
+                        and "404" in {str(code) for code in responses}
+                    ):
+                        expected_codes = success_codes + ["404"]
                 elif scenario_type == "non_existing":
                     expected_codes = (
                         ["404"]

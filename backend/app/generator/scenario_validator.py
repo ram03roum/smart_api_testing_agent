@@ -358,6 +358,11 @@ def validate_parameter_negative(
     if parameter is None:
         return [f"Paramètre non documenté : {location}.{name}."]
     schema = parameter.get("schema", {})
+    if kind == "invalid_type" and schema.get("type") == "string":
+        return [
+            "Un paramètre path/query/header est transmis comme texte; "
+            "un type numérique invalide ne peut pas être représenté sur le réseau."
+        ]
     values = (
         scenario.get("headers", {}) if location == "header"
         else scenario.get(f"{location}_params", {})

@@ -288,6 +288,57 @@ DEFAULT_SCENARIOS_FILE = GENERATED_DIR / "scenarios.json"
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
+def _resource_prefix(path: str) -> str:
+    """Return the collection path shared by a list and detail endpoint."""
+
+    path = path.split("?", 1)[0].rstrip("/")
+    placeholder = re.search(r"/\{[^{}]+\}", path)
+    if placeholder:
+        return path[:placeholder.start()].rstrip("/") or "/"
+    parent, _, leaf = path.rpartition("/")
+    if leaf.casefold().startswith("findby"):
+        return parent or "/"
+    return path or "/"
+
+
+def _response_values_for_parameter(body: Any, parameter_name: str) -> list[Any]:
+    """Find real scalar values in a prior successful response for a fixture."""
+
+    name = parameter_name.casefold()
+    suffix_match = re.search(r"[A-Z]([^A-Z]+)$", parameter_name)
+    suffix = (
+        "id" if name.endswith("id")
+        else suffix_match.group(1).casefold() if suffix_match
+        else name
+    )
+    aliases = {name, suffix}
+    found: list[Any] = []
+
+    def visit(value: Any) -> None:
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if str(key).casefold() in aliases:
+                    if isinstance(child, list):
+                        for item in child:
+                            if isinstance(item, (str, int, float)) and not isinstance(item, bool):
+                                found.append(item)
+                            elif isinstance(item, dict):
+                                for preferred in ("name", "id"):
+                                    candidate = item.get(preferred)
+                                    if isinstance(candidate, (str, int, float)) and not isinstance(candidate, bool):
+                                        found.append(candidate)
+                                        break
+                    elif isinstance(child, (str, int, float)) and not isinstance(child, bool):
+                        found.append(child)
+                visit(child)
+        elif isinstance(value, list):
+            for item in value:
+                visit(item)
+
+    visit(body)
+    return list(dict.fromkeys(found))
+
+
 def save_scenarios(
     scenarios: list[dict[str, Any]],
     file_path: str | Path = DEFAULT_SCENARIOS_FILE,
@@ -418,8 +469,11 @@ def _execute_scenarios(
 ) -> dict[str, Any]:
     """Exécute une liste de scénarios et classe les résultats."""
 
+    execution_started = time.perf_counter()
     results = []
     path_param_fixtures = path_param_fixtures or {}
+    discovered_path_fixtures: dict[tuple[str, str], Any] = {}
+    discovered_query_fixtures: dict[tuple[str, str], list[Any]] = {}
 
     for index, scenario in enumerate(scenarios, start=1):
         method = scenario.get("method")
@@ -441,6 +495,8 @@ def _execute_scenarios(
             "status": None,
             "error": None,
             "reason": None,
+            "fixtures_used": {},
+            "query_fixtures_used": {},
         }
 
         expected_statuses = scenario.get("expected_status_candidates")
@@ -521,9 +577,18 @@ def _execute_scenarios(
         required_fixtures = scenario.get("requires_fixture")
         if isinstance(required_fixtures, str):
             required_fixtures = [required_fixtures]
+        resource_prefix = _resource_prefix(path)
+        available_fixtures = {
+            name: path_param_fixtures[name]
+            if name in path_param_fixtures
+            else discovered_path_fixtures[(resource_prefix, name)]
+            for name in (required_fixtures or [])
+            if name in path_param_fixtures
+            or (resource_prefix, name) in discovered_path_fixtures
+        }
         unresolved_fixtures = [
             name for name in (required_fixtures or [])
-            if name not in path_param_fixtures
+            if name not in available_fixtures
         ]
         if unresolved_fixtures:
             fixture_names = (
@@ -565,7 +630,12 @@ def _execute_scenarios(
             continue
 
         path_params = scenario.get("path_params") or {}
-        query_params = scenario.get("query_params") or {}
+        raw_query_params = scenario.get("query_params") or {}
+        query_params = (
+            dict(raw_query_params)
+            if isinstance(raw_query_params, dict)
+            else raw_query_params
+        )
         headers = scenario.get("headers") or {}
 
         if not isinstance(path_params, dict):
@@ -582,10 +652,19 @@ def _execute_scenarios(
 
         path_params = dict(path_params)
         path_placeholders = set(re.findall(r"\{([^{}]+)\}", path))
+        # A supplied fixture replaces generated placeholders only for cases
+        # explicitly marked as needing a real resource. Keep invalid-type and
+        # non-existing cases intact so a fixture cannot turn them into a
+        # successful lookup and produce a misleading FAIL.
+        fixture_names = set(required_fixtures or [])
         path_params.update({
-            name: value for name, value in path_param_fixtures.items()
-            if name in path_placeholders
+            name: value for name, value in available_fixtures.items()
+            if name in path_placeholders and name in fixture_names
         })
+        result["fixtures_used"] = {
+            name: value for name, value in available_fixtures.items()
+            if name in path_placeholders
+        }
 
         if not isinstance(query_params, dict):
             result.update(
@@ -598,6 +677,15 @@ def _execute_scenarios(
                 progress_callback(index, len(scenarios), result)
 
             continue
+
+        if method.upper() in SAFE_METHODS and scenario.get("type") != "negative":
+            for name, value in query_params.items():
+                key = (resource_prefix, str(name))
+                discovered_values = discovered_query_fixtures.get(key)
+                if isinstance(value, list) and discovered_values:
+                    replacement = discovered_values[:max(1, len(value))]
+                    query_params[name] = replacement
+                    result["query_fixtures_used"][name] = replacement
 
         if not isinstance(headers, dict):
             result.update(
@@ -673,6 +761,41 @@ def _execute_scenarios(
 
         results.append(result)
 
+        if (
+            method.upper() in SAFE_METHODS
+            and isinstance(result.get("actual_status"), int)
+            and 200 <= result["actual_status"] < 300
+            and scenario.get("type") != "negative"
+        ):
+            response_body = result.get("response_body")
+            for future in scenarios[index:]:
+                future_path = future.get("path")
+                if (
+                    not isinstance(future_path, str)
+                    or _resource_prefix(future_path) != resource_prefix
+                ):
+                    continue
+                future_fixtures = future.get("requires_fixture") or []
+                if isinstance(future_fixtures, str):
+                    future_fixtures = [future_fixtures]
+                for name in future_fixtures:
+                    candidates = _response_values_for_parameter(response_body, name)
+                    if candidates:
+                        discovered_path_fixtures.setdefault(
+                            (resource_prefix, name), candidates[0]
+                        )
+                future_query = future.get("query_params") or {}
+                if isinstance(future_query, dict):
+                    for name, value in future_query.items():
+                        if isinstance(value, list):
+                            candidates = _response_values_for_parameter(
+                                response_body, str(name)
+                            )
+                            if candidates:
+                                discovered_query_fixtures.setdefault(
+                                    (resource_prefix, str(name)), candidates
+                                )
+
         if progress_callback is not None:
             progress_callback(index, len(scenarios), result)
 
@@ -685,6 +808,7 @@ def _execute_scenarios(
     }
     return {
         "total": len(results),
+        "duration_ms": round((time.perf_counter() - execution_started) * 1000, 2),
         "summary": summary,
         "passed": summary["PASS"],
         "failed": summary["FAIL"],

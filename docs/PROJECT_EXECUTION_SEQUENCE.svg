@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="680" viewBox="0 0 1060 680" role="img" aria-labelledby="title desc">
+  <title id="title">Séquence UML d'exécution d'une campagne</title>
+  <desc id="desc">FastAPI vérifie la destination et les règles de sécurité, charge les scénarios, exécute les appels permis et renvoie un rapport.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#4563a8"/></marker>
+    <style>
+      .part{fill:#edf2ff;stroke:#4563a8;stroke-width:1.5}.life{stroke:#9aa8c2;stroke-dasharray:5 5;stroke-width:1.4}
+      .msg{stroke:#4563a8;stroke-width:1.7;fill:none;marker-end:url(#arrow)}.ret{stroke:#7d8798;stroke-width:1.5;stroke-dasharray:5 4;fill:none;marker-end:url(#arrow)}
+      .title{font:700 23px Arial;fill:#18253d}.head{font:700 14px Arial;fill:#18253d}.txt{font:13px Arial;fill:#293750}.note{fill:#fff8e8;stroke:#ae7923;stroke-width:1.5}.small{font:12px Arial;fill:#52617a}
+    </style>
+  </defs>
+  <rect width="1060" height="680" rx="14" fill="#fff"/>
+  <text x="26" y="38" class="title">Séquence UML — exécution sécurisée</text>
+  <rect x="24" y="65" width="142" height="48" rx="6" class="part"/><text x="95" y="94" text-anchor="middle" class="head">Navigateur</text>
+  <rect x="218" y="65" width="150" height="48" rx="6" class="part"/><text x="293" y="94" text-anchor="middle" class="head">FastAPI / garde</text>
+  <rect x="420" y="65" width="150" height="48" rx="6" class="part"/><text x="495" y="94" text-anchor="middle" class="head">Exécuteur</text>
+  <rect x="622" y="65" width="150" height="48" rx="6" class="part"/><text x="697" y="94" text-anchor="middle" class="head">API cible</text>
+  <rect x="824" y="65" width="190" height="48" rx="6" class="part"/><text x="919" y="94" text-anchor="middle" class="head">Rapport JSON</text>
+  <path d="M95 113 V635 M293 113 V635 M495 113 V635 M697 113 V635 M919 113 V635" class="life"/>
+  <path d="M95 145 H293" class="msg"/><text x="194" y="137" text-anchor="middle" class="txt">POST /api/execute-tests</text>
+  <path d="M293 185 H293" class="msg"/><text x="304" y="181" class="txt">URL dans allowlist exacte ?</text>
+  <rect x="220" y="206" width="176" height="52" rx="7" class="note"/>
+  <text x="308" y="228" text-anchor="middle" class="head">Non : HTTP 403</text>
+  <text x="308" y="247" text-anchor="middle" class="small">aucune requête cible</text>
+  <path d="M293 270 H495" class="msg"/><text x="394" y="262" text-anchor="middle" class="txt">charger les scénarios</text>
+  <rect x="413" y="285" width="190" height="77" rx="7" class="note"/>
+  <text x="508" y="308" text-anchor="middle" class="head">Précontrôles</text>
+  <text x="508" y="330" text-anchor="middle" class="small">statut / route / fixture</text>
+  <text x="508" y="349" text-anchor="middle" class="small">méthode / récursion</text>
+  <path d="M495 380 H697" class="msg"/><text x="596" y="372" text-anchor="middle" class="txt">requête HTTP permise</text>
+  <path d="M697 420 H495" class="ret"/><text x="596" y="412" text-anchor="middle" class="txt">statut + corps + durée</text>
+  <path d="M495 470 H919" class="msg"/><text x="707" y="462" text-anchor="middle" class="txt">classer PASS / FAIL / ERROR / SKIPPED</text>
+  <path d="M919 515 H293" class="ret"/><text x="606" y="507" text-anchor="middle" class="txt">résumé JSON + détails</text>
+  <path d="M293 555 H95" class="ret"/><text x="194" y="547" text-anchor="middle" class="txt">résultats pour le tableau de bord</text>
+  <rect x="150" y="586" width="770" height="53" rx="8" class="note"/>
+  <text x="535" y="608" text-anchor="middle" class="head">Écritures désactivées par défaut</text>
+  <text x="535" y="628" text-anchor="middle" class="small">POST/PUT/PATCH/DELETE → SKIPPED sans consentement explicite ; redirections désactivées</text>
+</svg>

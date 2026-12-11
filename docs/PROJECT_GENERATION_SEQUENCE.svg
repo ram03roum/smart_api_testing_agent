@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="690" viewBox="0 0 1100 690" role="img" aria-labelledby="title desc">
+  <title id="title">Séquence UML de génération</title>
+  <desc id="desc">L'utilisateur charge un contrat, FastAPI l'analyse, génère des cas Python, demande optionnellement un complément Groq, valide et sauvegarde les cas.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#4563a8"/></marker>
+    <style>
+      .part{fill:#edf2ff;stroke:#4563a8;stroke-width:1.5}.life{stroke:#9aa8c2;stroke-dasharray:5 5;stroke-width:1.4}
+      .msg{stroke:#4563a8;stroke-width:1.7;fill:none;marker-end:url(#arrow)}.ret{stroke:#7d8798;stroke-width:1.5;stroke-dasharray:5 4;fill:none;marker-end:url(#arrow)}
+      .title{font:700 23px Arial;fill:#18253d}.head{font:700 14px Arial;fill:#18253d}.txt{font:13px Arial;fill:#293750}.note{fill:#fff8e8;stroke:#ae7923;stroke-width:1.5}.small{font:12px Arial;fill:#52617a}
+    </style>
+  </defs>
+  <rect width="1100" height="690" rx="14" fill="#fff"/>
+  <text x="26" y="38" class="title">Séquence UML — génération et validation</text>
+  <g>
+    <rect x="22" y="65" width="125" height="48" rx="6" class="part"/><text x="84" y="94" text-anchor="middle" class="head">Navigateur</text>
+    <rect x="185" y="65" width="125" height="48" rx="6" class="part"/><text x="247" y="94" text-anchor="middle" class="head">FastAPI</text>
+    <rect x="348" y="65" width="125" height="48" rx="6" class="part"/><text x="410" y="94" text-anchor="middle" class="head">Parseur</text>
+    <rect x="511" y="65" width="145" height="48" rx="6" class="part"/><text x="583" y="94" text-anchor="middle" class="head">Générateur Python</text>
+    <rect x="694" y="65" width="125" height="48" rx="6" class="part"/><text x="756" y="94" text-anchor="middle" class="head">Groq optionnel</text>
+    <rect x="857" y="65" width="165" height="48" rx="6" class="part"/><text x="939" y="94" text-anchor="middle" class="head">Validateur / JSON</text>
+    <path d="M84 113 V640 M247 113 V640 M410 113 V640 M583 113 V640 M756 113 V640 M939 113 V640" class="life"/>
+  </g>
+  <path d="M84 145 H247" class="msg"/><text x="165" y="137" text-anchor="middle" class="txt">POST /api/generate-tests + fichier</text>
+  <path d="M247 190 H410" class="msg"/><text x="328" y="182" text-anchor="middle" class="txt">charger, vérifier les refs, valider</text>
+  <path d="M410 230 H247" class="ret"/><text x="328" y="222" text-anchor="middle" class="txt">opérations extraites</text>
+  <path d="M247 275 H583" class="msg"/><text x="415" y="267" text-anchor="middle" class="txt">générer les cas déterministes</text>
+  <path d="M583 315 H939" class="msg"/><text x="761" y="307" text-anchor="middle" class="txt">valider les cas Python</text>
+  <path d="M939 355 H247" class="ret"/><text x="593" y="347" text-anchor="middle" class="txt">cas acceptés, rejets et lacunes</text>
+  <rect x="280" y="385" width="420" height="57" rx="8" class="note"/>
+  <text x="490" y="409" text-anchor="middle" class="head">Plan d'objectifs contractuels</text>
+  <text x="490" y="429" text-anchor="middle" class="small">Pas de lacune → aucun appel LLM ; sinon complément ciblé</text>
+  <path d="M247 460 H756" class="msg"/><text x="501" y="452" text-anchor="middle" class="txt">si objectifs non couverts : prompt compact + données valides</text>
+  <path d="M756 500 H939" class="ret"/><text x="847" y="492" text-anchor="middle" class="txt">scénarios JSON (ou erreur)</text>
+  <path d="M939 540 H756" class="msg"/><text x="847" y="532" text-anchor="middle" class="txt">retour de validation si rejet</text>
+  <path d="M756 575 H939" class="ret"/><text x="847" y="567" text-anchor="middle" class="txt">réparation ciblée, une fois</text>
+  <path d="M939 610 H247" class="ret"/><text x="593" y="602" text-anchor="middle" class="txt">normaliser, dédupliquer, sauvegarder et retourner les métriques</text>
+</svg>

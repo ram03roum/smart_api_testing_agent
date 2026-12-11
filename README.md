@@ -69,8 +69,28 @@ Dans le tableau de bord, coche « Autoriser POST, PUT, PATCH et DELETE » seulem
 si l'API cible est un environnement de test prévu à cet effet. Pour les routes
 qui utilisent des identifiants de ressources existantes, indique les valeurs
 connues dans le champ fixtures, au format JSON, par exemple `{"petId": 1}`.
-Ces fixtures remplacent la valeur générée pour le paramètre de chemin concerné
-et évitent d'ignorer ces scénarios faute d'identifiant réel.
+L'exécuteur tente aussi de découvrir les identifiants et valeurs de tableau à
+partir des réponses GET déjà réussies pendant la campagne. Les fixtures
+manuelles remplacent les valeurs générées uniquement dans les scénarios qui
+les réclament; les cas négatifs conservent leurs valeurs invalides.
+
+### Évaluer la qualité et le temps
+
+- **Validation** : taux d'acceptation LLM, rejets Python/LLM avant et après
+  correction, scénarios récupérés et erreurs du LLM. Les rejets mesurent la
+  conformité au contrat OpenAPI, pas la qualité métier complète.
+- **Exécution** : taux `PASS`, `FAIL`, `ERROR` et `SKIPPED` séparés. Le taux de
+  réussite est `PASS / (total - SKIPPED)`; les échecs API et les erreurs
+  d'exécution ne sont donc pas confondus. La durée de campagne et le temps
+  moyen par requête sont mesurés automatiquement.
+- **Temps gagné** : dans l'onglet Validation, saisis le temps manuel moyen
+  réellement mesuré par scénario. L'interface compare `nombre de scénarios
+  acceptés × temps manuel moyen` à la durée de génération et validation. Le
+  résultat est une estimation basée sur cette référence manuelle, conservée
+  dans l'historique local du navigateur.
+- **Couverture du code** : l'onglet pytest-cov indique quelles lignes du
+  backend ont été exécutées; ce n'est pas une mesure de qualité des scénarios
+  API générés.
 
 ## 6. Schemathesis
 
