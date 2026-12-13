@@ -16,6 +16,24 @@ def test_health_check() -> None:
     assert response.json()["status"] == "ok"
 
 
+def test_latest_execution_report_documents_missing_file(monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        main,
+        "LATEST_EXECUTION_FILE",
+        tmp_path / "latest-execution-report.json",
+    )
+
+    response = client.get("/api/latest-execution-report")
+
+    assert response.status_code == 404
+    assert "404" in main.app.openapi()["paths"][
+        "/api/latest-execution-report"
+    ]["get"]["responses"]
+    assert "500" in main.app.openapi()["paths"][
+        "/api/latest-execution-report"
+    ]["get"]["responses"]
+
+
 def test_generation_returns_python_cases_when_groq_is_rate_limited(
     monkeypatch, tmp_path
 ):

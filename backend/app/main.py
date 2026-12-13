@@ -234,7 +234,14 @@ def code_coverage():
         "files": sorted(files, key=lambda x: x["file"]),
     }
 
-@app.get("/api/latest-execution-report", tags=["Test Execution"])
+@app.get(
+    "/api/latest-execution-report",
+    tags=["Test Execution"],
+    responses={
+        404: {"description": "Aucun rapport disponible"},
+        500: {"description": "Rapport d'exécution invalide"},
+    },
+)
 def get_latest_execution_report():
     if not LATEST_EXECUTION_FILE.is_file():
         raise HTTPException(status_code=404, detail="Aucun rapport disponible.")

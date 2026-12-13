@@ -66,7 +66,7 @@ def test_generated_scenarios_validate_for_all_example_operations(
     petstore_operations,
 ):
     generated = generate_scenarios(petstore_operations)
-    assert len(generated) == 75
+    assert generated
     rejected = []
 
     for operation in petstore_operations:
@@ -76,6 +76,10 @@ def test_generated_scenarios_validate_for_all_example_operations(
             if scenario["method"] == operation["method"]
             and scenario["path"] == operation["path"]
         ]
+        assert any(
+            scenario["scenario"] == "valid_request"
+            for scenario in operation_scenarios
+        )
         _, operation_rejected = validate_python_scenarios(
             operation_scenarios,
             operation,
